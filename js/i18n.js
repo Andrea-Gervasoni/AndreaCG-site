@@ -1,7 +1,8 @@
 /* ------------------------------------------------------------------
    IT / EN. Ogni elemento con data-i18n="chiave" riceve il testo dalla
    tabella in data.js; data-i18n-html per i valori con markup;
-   data-i18n-aria per aria-label. La scelta viene ricordata.
+   data-i18n-aria per aria-label, data-i18n-alt per il testo alternativo
+   delle immagini. La scelta viene ricordata.
    ------------------------------------------------------------------ */
 import { TEXT } from './data.js';
 
@@ -33,6 +34,9 @@ export function applyLanguage(lang, { silent = false } = {}) {
   });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
     const v = table[el.dataset.i18nAria]; if (v !== undefined) el.setAttribute('aria-label', v);
+  });
+  document.querySelectorAll('[data-i18n-alt]').forEach((el) => {
+    const v = table[el.dataset.i18nAlt]; if (v !== undefined) el.setAttribute('alt', v);
   });
   document.documentElement.lang = current;
   document.body.dataset.lang = current;

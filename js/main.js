@@ -19,11 +19,17 @@ import { initButtons, animateLanguageSwap } from './buttons.js';
 import { createSkills } from './skills.js';
 import { createLanguages } from './languages.js';
 import { createMedium } from './medium.js';
+import { createVelocity } from './velocity.js';
+import { createRacing } from './racing.js';
 
 const { gsap, ScrollTrigger, Lenis } = window;
 gsap.registerPlugin(ScrollTrigger);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 history.scrollRestoration = 'manual';
+/* Solo telefoni e tablet: quando la barra del browser compare o sparisce la finestra cambia
+   altezza, e ScrollTrigger ricalcolava ogni sezione pinnata a metà scroll (i "salti").
+   Si ignora quel ridimensionamento; su PC non cambia nulla. */
+if (matchMedia('(hover: none) and (pointer: coarse)').matches) ScrollTrigger.config({ ignoreMobileResize: true });
 
 /* --- lingua (?lang=en forza la lingua, utile per i test) --- */
 const params = new URLSearchParams(location.search);
@@ -64,25 +70,30 @@ function unlockScroll() {
 }
 function scrollToTarget(hash, { immediate = false } = {}) {
   if (!hash || hash === '#top') { lenis.scrollTo(0, { duration: 1.4, immediate }); return; }
-  const el = document.querySelector(hash); if (!el) return;
+  const el = document.getElementById(hash.slice(1)); if (!el) return;   /* per id: un frammento strano nell'indirizzo (#_=_) non è un selettore valido */
   const pinned = ['#experience', '#education', '#writing'].includes(hash);
-  lenis.scrollTo(el, { offset: pinned ? 0 : -(matchMedia('(max-width: 860px), (max-height: 560px)').matches ? 78 : 12), duration: 1.5, immediate, force: immediate });
+  lenis.scrollTo(el, { offset: pinned ? 0 : -(matchMedia('(max-width: 860px), (max-height: 560px)').matches ? 78 : 12), duration: 1.5, immediate: immediate || reduced, force: immediate || reduced });
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.hasAttribute('data-menu-link')) return;
   e.preventDefault(); scrollToTarget(a.getAttribute('href'));
+  const meta = a.getAttribute('href').length > 1 ? document.getElementById(a.getAttribute('href').slice(1)) : null;
+  if (meta) { if (!meta.hasAttribute('tabindex')) meta.setAttribute('tabindex', '-1'); meta.focus({ preventScroll: true }); }
 });
 
 /* --- WebGL --- */
-const field = createField(document.getElementById('field'));
+/* Se il browser non dà un contesto WebGL, la scena 3D di turno non parte ma il sito sì: resta tutto leggibile.
+   (Prima un solo errore qui fermava l'avvio e la schermata iniziale non spariva più.) */
+const prova = (crea) => { try { return crea(); } catch (e) { window.__qaLogs.push('3D non disponibile: ' + String((e && e.message) || e)); return null; } };
+const field = prova(() => createField(document.getElementById('field')));
 const heroCanvas = document.getElementById('avatar');
-const avatar = createAvatar(heroCanvas, { framing: 'hero' });
+const avatar = prova(() => createAvatar(heroCanvas, { framing: 'hero' }));
 const footerCanvas = document.getElementById('avatar-footer');
-const footerAvatar = footerCanvas ? createAvatar(footerCanvas, { framing: 'footer' }) : null;
+const footerAvatar = footerCanvas ? prova(() => createAvatar(footerCanvas, { framing: 'footer' })) : null;
 const expSection = document.querySelector('[data-experience]');
-const flight = expSection ? createFlight({ canvas: expSection.querySelector('[data-flight-canvas]'), section: expSection, cards: [...expSection.querySelectorAll('.xcard')], progressBar: expSection.querySelector('[data-exp-progress]') }) : null;
+const flight = expSection ? prova(() => createFlight({ canvas: expSection.querySelector('[data-flight-canvas]'), section: expSection, cards: [...expSection.querySelectorAll('.xcard')], progressBar: expSection.querySelector('[data-exp-progress]') })) : null;
 const eduSection = document.querySelector('[data-education]');
-const education = eduSection ? createEducation({ canvas: eduSection.querySelector('[data-edu-canvas]') }) : null;
+const education = eduSection ? prova(() => createEducation({ canvas: eduSection.querySelector('[data-edu-canvas]') })) : null;
 if (education) {
   const items = [...eduSection.querySelectorAll('.edu-item')], index = [...eduSection.querySelectorAll('[data-edu-index] li')];
   education.onStep((k) => {
@@ -91,7 +102,7 @@ if (education) {
   });
 }
 const grid = document.querySelector('[data-projects-grid]');
-const objects = grid ? createProjectObjects({ canvas: grid.querySelector('[data-objects-canvas]'), grid, slots: grid.querySelectorAll('[data-object]') }) : null;
+const objects = grid ? prova(() => createProjectObjects({ canvas: grid.querySelector('[data-objects-canvas]'), grid, slots: grid.querySelectorAll('[data-object]') })) : null;
 
 /* puntatore → avatar (solo quando la hero è in vista) */
 let pointerOn = 0;
@@ -99,12 +110,13 @@ addEventListener('pointermove', (e) => {
   const W = document.documentElement.clientWidth || innerWidth, H = document.documentElement.clientHeight || innerHeight;
   const nx = (e.clientX / W) * 2 - 1, ny = (e.clientY / H) * 2 - 1;
   pointerOn = 1;
-  avatar.setPointer(nx, ny, 1);
+  avatar?.setPointer(nx, ny, 1);
   education?.setPointer(nx, ny);
+  racing?.setPointer(nx);
   if (footerAvatar) { const r = footerCanvas.getBoundingClientRect(); footerAvatar.setPointer(((e.clientX - (r.left + r.width / 2)) / W) * 2.4, ((e.clientY - (r.top + r.height / 2)) / H) * 2.4, 1); }
 }, { passive: true });
-document.addEventListener('mouseleave', () => { avatar.releasePointer(); footerAvatar?.releasePointer(); });
-heroCanvas.addEventListener('click', () => avatar.wave());
+document.addEventListener('mouseleave', () => { avatar?.releasePointer(); footerAvatar?.releasePointer(); });
+heroCanvas.addEventListener('click', () => avatar?.wave());
 document.querySelector('[data-wave]')?.addEventListener('click', () => footerAvatar?.wave());
 footerCanvas?.addEventListener('click', () => footerAvatar?.wave());
 
@@ -132,7 +144,11 @@ const scroll = initScroll({ field, gsap, ScrollTrigger, lenis, signature, flight
 const skills = createSkills({ ScrollTrigger, reduced });
 const languages = createLanguages({ reduced, lang: getLanguage() });
 const writingSection = document.querySelector('[data-writing]');
-const medium = writingSection ? createMedium({ section: writingSection, canvas: writingSection.querySelector('[data-writing-canvas]'), ScrollTrigger, reduced }) : null;
+const medium = writingSection ? prova(() => createMedium({ section: writingSection, canvas: writingSection.querySelector('[data-writing-canvas]'), ScrollTrigger, reduced })) : null;
+const tksSection = document.querySelector('[data-tks]');
+if (tksSection) createVelocity({ section: tksSection });
+const racingSection = document.querySelector('[data-racing]');
+const racing = racingSection ? createRacing({ section: racingSection, canvas: racingSection.querySelector('[data-racing-canvas]'), reduced }) : null;
 fitLockup(document.querySelector('[data-lockup]'), { width: 150 });
 
 /* --- cambio lingua: aggiorna ciò che dipende dal testo --- */
@@ -146,12 +162,13 @@ onLanguageChange((lang) => {
   skills?.refresh();
   languages?.refresh(lang);
   medium?.setLanguage(lang);
+  racing?.refresh();
 });
 
 /* --- visibilità: rendiamo solo ciò che si vede --- */
 const visible = new Map();
 const vio = new IntersectionObserver((entries) => entries.forEach((e) => visible.set(e.target, e.isIntersecting)), { rootMargin: '10% 0px' });
-[document.querySelector('[data-hero]'), grid, expSection, eduSection, writingSection, document.querySelector('[data-footer]')].forEach((el) => el && vio.observe(el));
+[document.querySelector('[data-hero]'), grid, racingSection, expSection, eduSection, writingSection, document.querySelector('[data-footer]')].forEach((el) => el && vio.observe(el));
 const isVisible = (el) => visible.get(el) !== false;
 const heroEl = document.querySelector('[data-hero]');
 const footerEl = document.querySelector('[data-footer]');
@@ -160,11 +177,13 @@ const footerEl = document.querySelector('[data-footer]');
 let last = performance.now(), t = 0;
 function loop(now) {
   requestAnimationFrame(loop);
-  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  /* mai negativo: se l'avvio è lento il primo fotogramma può avere un orario precedente a `last`,
+     e un tempo negativo mandava in tilt le animazioni (la testa dell'avatar partiva ruotando a caso) */
+  const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   t += dt;
   field?.frame(now);
   scroll.marqueeFrame(dt, lenis.velocity || 0);
-  if (isVisible(heroEl) && scroll.heroProgress() < 1) { avatar.setOrbiterVisible(scroll.heroProgress() < 0.1); avatar.frame(now, dt); }
+  if (avatar && isVisible(heroEl) && scroll.heroProgress() < 1) { avatar.setOrbiterVisible(scroll.heroProgress() < 0.1); avatar.frame(now, dt); }
   if (objects && isVisible(grid)) objects.frame(now, dt, t);
   else objects?.frame(now, dt, t); /* la scheda di dettaglio può essere aperta ovunque */
   if (flight && isVisible(expSection)) flight.frame(now, dt);
@@ -172,6 +191,7 @@ function loop(now) {
   if (education && isVisible(eduSection)) education.frame(now, dt);
   if (footerAvatar && isVisible(footerEl)) footerAvatar.frame(now, dt);
   if (medium && isVisible(writingSection)) medium.frame(now, dt);
+  if (racing && isVisible(racingSection)) racing.frame(now, dt);
 }
 requestAnimationFrame(loop);
 
@@ -196,9 +216,32 @@ Promise.all([Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r
     ScrollTrigger.refresh();
     /* un link diretto a una sezione (…/#contact) ci arriva dopo l'apertura */
     if (location.hash.length > 1) scrollToTarget(location.hash, { immediate: true });
-    if (!reduced) setTimeout(() => avatar.wave(), 450);
+    if (!reduced) setTimeout(() => avatar?.wave(), 450);
+    riscalda();
   }, wait);
+});
+/* --- riscaldamento: le scene 3D più in basso preparano shader e texture adesso, a pagina ferma, una per volta
+       nei momenti liberi. Prima lo facevano al primo ingresso in vista, cioè durante lo scroll: lo scatto si vedeva lì. --- */
+function riscalda() {
+  const coda = [
+    () => objects?.warm?.(),
+    () => racing?.frame(performance.now(), 0),
+    () => education?.frame(performance.now(), 0),
+    () => medium?.frame(performance.now(), 0),
+    () => flight?.frame(performance.now(), 0),
+    () => footerAvatar?.frame(performance.now(), 0)
+  ];
+  const quandoLibero = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1500 }) : (f) => setTimeout(f, 350);
+  const avanti = () => { const passo = coda.shift(); if (!passo) return; try { passo(); } catch (_) { /* una scena che non parte non ferma le altre */ } quandoLibero(avanti); };
+  setTimeout(avanti, 1800);
+}
+/* le foto compaiono in dissolvenza quando sono pronte */
+document.querySelectorAll('img').forEach((img) => {
+  if (img.complete) return;
+  img.classList.add('is-loading');
+  const pronta = () => img.classList.remove('is-loading');
+  img.addEventListener('load', pronta, { once: true }); img.addEventListener('error', pronta, { once: true });
 });
 addEventListener('load', () => ScrollTrigger.refresh());
 
-window.AG = { field, avatar, footerAvatar, objects, flight, education, fan, lenis, scroll, menu, dialog };
+window.AG = { field, avatar, footerAvatar, objects, flight, education, fan, lenis, scroll, menu, dialog, racing };

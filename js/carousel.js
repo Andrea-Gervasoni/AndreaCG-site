@@ -114,7 +114,11 @@ export function createFan(root, { lang = 'it', gsap } = {}) {
     const throwTo = st.pos + Math.max(-3, Math.min(3, st.vel * 0.22));
     st.target = Math.round(throwTo);
   };
-  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag); stage.addEventListener('lostpointercapture', endDrag);
+  addEventListener('resize', () => { st.drawnPos = NaN; });   /* nuova larghezza: il ventaglio si ridispone subito */
+  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+  /* solo se è il palco a perdere la presa: al primo movimento la presa passa dalla foto al palco, e quell'evento
+     (che risale fin qui) chiudeva il trascinamento appena cominciato: al tocco il carosello non scorreva */
+  stage.addEventListener('lostpointercapture', (e) => { if (e.target === stage) endDrag(e); });
   /* rotella orizzontale (trackpad) */
   let wheelAcc = 0;
   stage.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); wheelAcc += e.deltaX; if (Math.abs(wheelAcc) > 60) { goTo(Math.round(st.target) + Math.sign(wheelAcc)); wheelAcc = 0; } }, { passive: false });

@@ -42,6 +42,13 @@ export function splitWords(el) {
       if (/^\s+$/.test(part)) { frag.append(document.createTextNode(part)); continue; }
       const s = document.createElement('span'); s.className = 'w'; s.textContent = part; frag.append(s);
     }
+    /* Ciò che segue senza spazio una parola in corsivo (un punto, una virgola, un «’s») non deve andare a capo da
+       solo: lo si tiene sulla stessa riga dell'elemento che lo precede. */
+    const prima = node.previousSibling, attaccato = frag.firstChild;
+    if (prima && prima.nodeType === 1 && attaccato && attaccato.nodeType === 1 && !/^\s/.test(node.nodeValue) && prima.querySelectorAll('.w').length <= 3) {
+      const insieme = document.createElement('span'); insieme.style.whiteSpace = 'nowrap';
+      prima.before(insieme); insieme.append(prima, attaccato);
+    }
     node.replaceWith(frag);
   }
   return [...el.querySelectorAll('.w')];
@@ -49,6 +56,8 @@ export function splitWords(el) {
 
 const effects = {
   rise(el) { el.classList.add('is-in'); },
+  /* l'ingresso unico del sito: ogni lettera sale da sotto la riga, a cascata */
+  line(el) { el.classList.add('is-in'); },
   stamp(el) { el.classList.add('is-in'); },
   wave(el) { el.classList.add('is-in'); },
   orbit(el) { el.classList.add('is-in'); },

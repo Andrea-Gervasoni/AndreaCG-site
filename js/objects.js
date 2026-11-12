@@ -268,10 +268,12 @@ export function createProjectObjects({ canvas, grid, slots }) {
   function mountDialog(name, container) {
     const it = byName[name]; if (!it) return;
     if (!dialog) {
+      /* Niente secondo contesto WebGL per la scheda: la pagina ne ha già otto e alcuni browser da telefono si
+         fermano lì, buttando via il più vecchio (lo sfondo). L'oggetto si disegna col renderer della griglia
+         e l'immagine si copia qui, su una tela 2D. */
       const c = document.createElement('canvas'); container.append(c);
-      const r = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true }); r.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5)); r.setClearColor(0, 0);
       const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 40); cam.position.set(0, 0.3, 5.6); cam.lookAt(0, 0, 0);
-      dialog = { renderer: r, canvas: c, camera: cam, item: null, container, w: 0, h: 0 };
+      dialog = { ctx: c.getContext('2d'), canvas: c, camera: cam, item: null, container, w: 0, h: 0 };
       /* anche nella scheda a schermo intero: da mobile l'oggetto e il testo sono impilati
          in un unico pannello che scorre (overflow: auto) — stesso motivo della griglia,
          un tocco deve poter scorrere quel pannello invece di restare sull'oggetto */
@@ -285,11 +287,21 @@ export function createProjectObjects({ canvas, grid, slots }) {
     const r = dialog.container.getBoundingClientRect();
     const w = Math.round(r.width), h = Math.round(r.height);
     if (!w || !h) return;
-    if (w !== dialog.w || h !== dialog.h) { dialog.w = w; dialog.h = h; dialog.renderer.setSize(w, h, false); dialog.camera.aspect = w / h; dialog.camera.updateProjectionMatrix(); }
-    const it = dialog.item;
+    const pr = renderer.getPixelRatio();
+    if (w !== dialog.w || h !== dialog.h) { dialog.w = w; dialog.h = h; dialog.canvas.width = Math.round(w * pr); dialog.canvas.height = Math.round(h * pr); dialog.camera.aspect = w / h; dialog.camera.updateProjectionMatrix(); }
+    /* la tela della griglia deve poter contenere l'oggetto della scheda */
+    if (gw < w || gh < h) { gw = Math.max(gw, w); gh = Math.max(gh, h); renderer.setSize(gw, gh, false); }
+    const it = dialog.item, src = renderer.domElement;
     stepItem(it, dt, t);
-    dialog.renderer.render(it.scene, dialog.camera);
+    renderer.setViewport(0, 0, w, h); renderer.setScissor(0, 0, w, h);
+    renderer.render(it.scene, dialog.camera);
+    dialog.ctx.clearRect(0, 0, dialog.canvas.width, dialog.canvas.height);
+    dialog.ctx.drawImage(src, 0, src.height - Math.round(h * pr), Math.round(w * pr), Math.round(h * pr), 0, 0, dialog.canvas.width, dialog.canvas.height);
+    /* si ripulisce: la griglia, disegnata subito dopo, non deve portarsi dietro l'oggetto della scheda */
+    renderer.setScissor(0, 0, gw, gh); renderer.clear();
   }
 
-  return { frame: (now, dt, t) => { frame(now, dt, t); frameDialog(dt, t); }, mountDialog, unmountDialog, items };
+  /* prepara gli shader degli oggetti prima che la griglia entri in vista (vedi il riscaldamento in main.js) */
+  const warm = () => items.forEach((it) => renderer.compile(it.scene, camera));
+  return { frame: (now, dt, t) => { frameDialog(dt, t); frame(now, dt, t); }, mountDialog, unmountDialog, items, warm };
 }

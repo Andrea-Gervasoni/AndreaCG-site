@@ -175,8 +175,14 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
   /* ---------- Topbar: scendendo il nome si ritira (non copre più i titoli grandi),
      lingua e menu restano sempre a portata; risalendo il nome torna ---------- */
   let lastY = 0;
+  /* Finita l'apertura il nome passa sopra testi e titoli: da lì in poi gli si mette
+     dietro una targhetta opaca (classe is-over), così resta sempre leggibile. */
+  const heroBlock = document.querySelector('[data-hero]');
+  const heroEnd = () => (heroBlock ? Math.max(0, heroBlock.offsetHeight - VH()) : VH());
   lenis.on('scroll', ({ scroll, direction }) => {
-    if (scroll < VH() * 2.4) { topbar.classList.remove('is-compact'); lastY = scroll; return; }
+    const past = scroll > heroEnd() - 8;
+    topbar.classList.toggle('is-over', past);
+    if (!past) { topbar.classList.remove('is-compact'); lastY = scroll; return; }
     if (direction === 1 && scroll - lastY > 24) { topbar.classList.add('is-compact'); lastY = scroll; }
     else if (direction === -1 && lastY - scroll > 24) { topbar.classList.remove('is-compact'); lastY = scroll; }
     else if (Math.sign(scroll - lastY) !== direction) lastY = scroll;

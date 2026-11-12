@@ -414,7 +414,7 @@ export function createAvatar(canvas, { framing = 'hero' } = {}) {
     camera.aspect = w / h;
     const aspect = w / h;
     let visH, cy;
-    if (framing === 'footer') { visH = Math.max(3.9, 3.3 / aspect); cy = -0.75 - (visH - 3.9) * 0.2; }
+    if (framing === 'footer') { visH = Math.max(4.7, 4.0 / aspect); cy = -0.28 - (visH - 4.7) * 0.2; }   /* la testa resta sotto la scritta «SEMPRE IN COSTRUZIONE» */
     else if (aspect < 0.8) { visH = 6.3; cy = -3.3 + visH / 2 - 0.08; }                 /* telefono: come un ritratto, il busto tocca il fondo */
     else { visH = Math.max(3.9, 4.0 / aspect); cy = -0.22 - (visH - 3.9) * 0.4; }
     const dist = (visH / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));

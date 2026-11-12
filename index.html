@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Andrea Gervasoni — Studente, builder, TKS Innovator</title>
-  <meta name="description" content="Andrea Gervasoni, 17 anni, Bergamo. Studente del Liceo Scientifico, TKS Innovator 2026–27. Costruisco prodotti che rendono chiare le cose difficili.">
+  <meta name="description" content="Andrea Gervasoni, 17 anni, Bergamo. Liceo Scientifico, TKS Innovator 2026–27 (Velocity). Ricerca sui mercati con i dati: statistica, finanza quantitativa, codice.">
   <meta name="theme-color" content="#f3f1ea">
   <meta property="og:title" content="Andrea Gervasoni">
   <meta property="og:description" content="Studente, builder, TKS Innovator. Bergamo.">
@@ -13,6 +13,7 @@
   <meta property="og:image" content="https://andrea-gervasoni.github.io/AndreaCG-site/assets/og.jpg">
   <link rel="canonical" href="https://andrea-gervasoni.github.io/AndreaCG-site/">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="assets/apple-touch-icon.png" type="image/png">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="manifest" href="manifest.webmanifest">
@@ -27,7 +28,10 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Mona+Sans:ital,wdth,wght@0,75..125,200..900;1,75..125,200..900&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/sections.css">
   <link rel="modulepreload" href="vendor/three.module.min.js">
+  <!-- senza JavaScript la schermata di avvio non se ne andrebbe mai: la si toglie -->
+  <noscript><style>.boot{display:none}</style></noscript>
 </head>
 <body data-theme="light" data-lang="it">
   <a class="skip-link" href="#main" data-i18n="skip">Vai al contenuto</a>
@@ -50,6 +54,7 @@
         <text data-lockup-first x="0" y="36" font-size="51.4" textLength="150" lengthAdjust="spacingAndGlyphs" class="lockup-first">ANDREA</text>
         <text data-lockup-last x="0" y="54.5" font-size="22" textLength="150" lengthAdjust="spacingAndGlyphs" class="lockup-last">GERVASONI</text>
       </svg>
+      <span class="lockup-mark glass" aria-hidden="true"><svg viewBox="0 0 48 48"><text x="23.2" y="33" text-anchor="end" class="lockup-first" font-size="29">A</text><text x="23.6" y="32.4" class="lockup-last" font-size="19.5">G</text></svg></span>
       <span class="sr-only">Andrea Gervasoni</span>
     </a>
     <span></span>
@@ -69,14 +74,16 @@
     <div class="menu-panel glass-heavy" data-lenis-prevent>
       <ol class="menu-list">
         <li><a href="#about" data-menu-link><small>01</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.about">Chi sono</span></span></a></li>
-        <li><a href="#projects" data-menu-link><small>02</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.projects">Progetti</span></span></a></li>
-        <li><a href="#experience" data-menu-link><small>03</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.experience">Esperienze</span></span></a></li>
-        <li><a href="#sandiego" data-menu-link><small>04</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.sandiego">San Diego</span></span></a></li>
+        <li><a href="#tks" data-menu-link><small>02</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.tks">TKS · Velocity</span></span></a></li>
+        <li><a href="#projects" data-menu-link><small>03</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.projects">Progetti</span></span></a></li>
+        <li><a href="#racing" data-menu-link><small>04</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.racing">Maske Racing</span></span></a></li>
         <li><a href="#education" data-menu-link><small>05</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.education">Formazione</span></span></a></li>
         <li><a href="#skills" data-menu-link><small>06</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.skills">Competenze</span></span></a></li>
-        <li><a href="#languages" data-menu-link><small>07</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.languages">Lingue</span></span></a></li>
-        <li><a href="#writing" data-menu-link><small>08</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.writing">Scritti</span></span></a></li>
-        <li><a href="#contact" data-menu-link><small>09</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.contact">Contatti</span></span></a></li>
+        <li><a href="#writing" data-menu-link><small>07</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.writing">Scritti</span></span></a></li>
+        <li><a href="#experience" data-menu-link><small>08</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.experience">Esperienze</span></span></a></li>
+        <li><a href="#sandiego" data-menu-link><small>09</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.sandiego">San Diego</span></span></a></li>
+        <li><a href="#languages" data-menu-link><small>10</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.languages">Lingue</span></span></a></li>
+        <li><a href="#contact" data-menu-link><small>11</small><span class="menu-roll"><span class="menu-name" data-i18n="nav.contact">Contatti</span></span></a></li>
       </ol>
       <div class="menu-foot">
         <a class="fx-roll" href="https://www.linkedin.com/in/andrea-gervasoni-121639375" target="_blank" rel="noreferrer"><span>LinkedIn ↗</span></a>
@@ -87,10 +94,10 @@
     </div>
   </nav>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
 
     <!-- ============ 1. HERO + NOTA (coreografia pinnata) ============ -->
-    <section class="hero" id="top" data-hero aria-label="Introduzione">
+    <section class="hero" id="top" data-hero aria-label="Introduzione" data-i18n-aria="hero.aria">
       <div class="hero-pin" data-hero-pin>
 
         <!-- Strato scuro dietro: compare quando il quadro si chiude -->
@@ -99,7 +106,7 @@
             <div class="marquee-track"><span data-i18n="note.row1">Capire le cose difficili</span><span data-i18n="note.row1">Capire le cose difficili</span><span data-i18n="note.row1">Capire le cose difficili</span><span data-i18n="note.row1">Capire le cose difficili</span></div>
           </div>
           <div class="marquee marquee-sans" data-marquee="1">
-            <div class="marquee-track"><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS INNOVATOR · STUDENTE</span><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS INNOVATOR · STUDENTE</span><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS INNOVATOR · STUDENTE</span><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS INNOVATOR · STUDENTE</span></div>
+            <div class="marquee-track"><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS VELOCITY · MASKE RACING · STUDENTE</span><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS VELOCITY · MASKE RACING · STUDENTE</span><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS VELOCITY · MASKE RACING · STUDENTE</span><span data-i18n="note.row2">BERGAMO · LICEO SCIENTIFICO · TKS VELOCITY · MASKE RACING · STUDENTE</span></div>
           </div>
         </div>
 
@@ -110,7 +117,7 @@
           </div>
           <div class="hero-ui" data-hero-ui>
             <h1 class="sr-only">Andrea Gervasoni</h1>
-            <div class="badge" data-badge role="img" aria-label="TKS Innovator 2026–2027" data-i18n-aria="badge.aria">
+            <div class="badge" data-badge role="img" aria-label="Tessera TKS Innovator 2026–2027" data-i18n-aria="badge.aria">
               <span class="badge-card">
                 <span class="badge-face badge-front">
                   <i class="badge-hole"></i>
@@ -139,22 +146,22 @@
     <section class="section about" id="about" data-theme-section="dark">
       <div class="wrap">
         <p class="kicker" data-i18n="about.kicker">01 — Chi sono</p>
-        <h2 class="title" data-title="particles" data-i18n="about.title">CHI SONO</h2>
-        <p class="statement" data-reveal-words data-i18n-html="about.statement">Ho <em>17 anni</em>, vivo a <em>Bergamo</em> e frequento il Liceo Scientifico Mascheroni. Nel 2026–27 sono <em>TKS Innovator</em>. Costruisco prodotti che rendono chiare le cose difficili: <em>burocrazia</em>, <em>pensioni</em>, <em>matematica</em>.</p>
+        <h2 class="title" data-title="line" data-i18n="about.title">CHI SONO</h2>
+        <p class="statement" data-reveal-words data-i18n-html="about.statement">Ho <em>17 anni</em>, vivo a <em>Bergamo</em> e frequento il Liceo Scientifico Mascheroni. Sono <em>TKS Innovator</em>, ammesso a <em>Velocity</em>. Studio i mercati con i dati e costruisco gli strumenti per capirli: <em>statistica</em>, <em>finanza quantitativa</em>, <em>codice</em>.</p>
       </div>
       <div class="wrap about-grid" data-theme-switch="light">
         <div class="facts">
           <p class="label" data-i18n="about.facts.label">In numeri</p>
           <dl>
-            <div><dt data-i18n="about.fact1.n">3</dt><dd data-i18n="about.fact1.l">prodotti costruiti e pubblicati</dd></div>
+            <div><dt data-i18n="about.fact1.n">4</dt><dd data-i18n="about.fact1.l">prodotti e siti di ricerca pubblicati</dd></div>
             <div><dt data-i18n="about.fact2.n">&lt; 48 h</dt><dd data-i18n="about.fact2.l">da problema a prodotto funzionante (Postilla)</dd></div>
             <div><dt data-i18n="about.fact3.n">$1.500</dt><dd data-i18n="about.fact3.l">borsa di studio TKS · runner-up Prompt to Product</dd></div>
-            <div><dt data-i18n="about.fact4.n">10 e lode</dt><dd data-i18n="about.fact4.l">esame di terza media</dd></div>
+            <div><dt data-i18n="about.fact4.n">≈ 1%</dt><dd data-i18n="about.fact4.l">tasso di ammissione a TKS Velocity</dd></div>
           </dl>
         </div>
         <aside class="focus glass">
           <p class="label" data-i18n="about.focus.label">Oggi</p>
-          <p data-i18n="about.focus">AI e prodotto. Con TKS sto lavorando per trovare la mia strada definitiva: esploro ambiti diversi, costruisco, misuro.</p>
+          <p data-i18n="about.focus">Ricerca, finanza e prodotto. In TKS Velocity sto chiudendo il mio primo focus project sui mercati predittivi; in Maske Racing guido i conti della squadra.</p>
           <span class="focus-dot" aria-hidden="true"></span>
         </aside>
         <figure class="about-photo" aria-hidden="true">
@@ -163,14 +170,78 @@
       </div>
     </section>
 
+    <!-- ============ 3b. TKS · VELOCITY (cosa sto facendo adesso) ============ -->
+    <section class="section tks" id="tks" data-tks>
+      <div class="wrap tks-head">
+        <div>
+          <p class="kicker" data-i18n="tk.kicker">02 — TKS</p>
+          <h2 class="title" data-title="line" data-i18n="tk.title">VELOCITY</h2>
+        </div>
+        <p class="lead" data-i18n-html="tk.lead">Dentro TKS c’è un gruppo ristretto, Velocity: ci entra poco più dell’<strong>1%</strong> di chi fa domanda. Da quest’anno ne faccio parte.</p>
+      </div>
+      <div class="wrap tks-grid">
+        <article class="tk-card tk-rate" data-rise>
+          <p class="label" data-i18n="tk.rate.label">Ammissione</p>
+          <div class="tk-dots" data-tk-dots aria-hidden="true"></div>
+          <p class="tk-big"><b data-i18n="tk.rate.n">≈ 1%</b><span data-i18n="tk.rate.l">tasso di ammissione a Velocity</span></p>
+        </article>
+
+        <article class="tk-card tk-focus" data-rise data-tk-focus>
+          <header class="tk-focus-head">
+            <p class="label" data-i18n="tk.focus.label">Focus project 01 · Blockchain</p>
+            <span class="tk-status"><i></i><span data-i18n="tk.focus.status">Fase Build in chiusura</span></span>
+          </header>
+          <h3>Skill at 99¢</h3>
+          <p class="tk-deck" data-i18n-html="tk.focus.deck">Ho ricostruito il test statistico di un working paper del 2026 (Gómez-Cram, Guo, Jensen, Kung) e l’ho fatto girare su <strong>1.848.270 operazioni reali</strong> di Polymarket. I risultati escono rovesciati rispetto al paper.</p>
+          <figure class="tk-result">
+            <figcaption data-i18n="tk.res.cap">Account che il test classifica, sul totale</figcaption>
+            <div class="tk-res-row">
+              <b data-i18n="tk.res.g1">«Skilled»</b>
+              <p class="tk-bar" style="--v:8.63"><i></i><span data-i18n="tk.res.paper">Paper</span><strong data-i18n="tk.res.v1">8,63%</strong></p>
+              <p class="tk-bar is-mine" style="--v:26.89"><i></i><span data-i18n="tk.res.mine">La mia replica</span><strong data-i18n="tk.res.v2">26,89%</strong></p>
+            </div>
+            <div class="tk-res-row">
+              <b data-i18n="tk.res.g2">«Anti-skilled»</b>
+              <p class="tk-bar" style="--v:16.84"><i></i><span data-i18n="tk.res.paper">Paper</span><strong data-i18n="tk.res.v3">16,84%</strong></p>
+              <p class="tk-bar is-mine" style="--v:11.05"><i></i><span data-i18n="tk.res.mine">La mia replica</span><strong data-i18n="tk.res.v4">11,05%</strong></p>
+            </div>
+          </figure>
+          <p class="tk-limit" data-i18n="tk.focus.limit">Il prezzo spiega gran parte dello scarto: chi paga 99¢ o più risulta «skilled» nell’87,3% dei casi. Non dimostra che il paper sia sbagliato: due mesi di dati contro tre anni.</p>
+          <ol class="tk-phases" data-tk-phases>
+            <li class="is-done"><i></i><b data-i18n="tk.ph1.n">Learn</b><small data-i18n="tk.ph1.s">Fatta</small></li>
+            <li class="is-now"><i></i><b data-i18n="tk.ph2.n">Build</b><small data-i18n="tk.ph2.s">Quasi finita</small></li>
+            <li><i></i><b data-i18n="tk.ph3.n">Iterate</b><small data-i18n="tk.ph3.s">Prossima</small></li>
+            <li><i></i><b data-i18n="tk.ph4.n">Create</b><small data-i18n="tk.ph4.s">Poi</small></li>
+          </ol>
+          <footer class="tk-focus-foot">
+            <p data-i18n="tk.focus.now">Sto chiudendo la fase Build. In programma altri 1–2 focus project.</p>
+            <p class="tk-links">
+              <a class="pcard-open fx-fill" href="https://andrea-gervasoni.github.io/skill-at-99c/" target="_blank" rel="noreferrer"><span data-i18n="tk.focus.site">Apri il sito</span><i class="fx-arrow" data-dir="ne" aria-hidden="true"><span>↗</span></i></a>
+              <a class="pcard-open fx-fill" href="https://github.com/Andrea-Gervasoni/polymarket-skill-test-replication" target="_blank" rel="noreferrer"><span data-i18n="projects.code">Codice</span><i class="fx-arrow" data-dir="ne" aria-hidden="true"><span>↗</span></i></a>
+            </p>
+          </footer>
+        </article>
+
+        <article class="tk-card tk-med" data-rise>
+          <p class="label" data-i18n="tk.med.label">Scritti · Medium</p>
+          <h3 data-i18n="tk.med.title">Gli articoli del focus</h3>
+          <ol class="tk-arts">
+              <li><a href="https://medium.com/@gervandre09/i-rebuilt-a-skill-test-on-1-8-million-polymarket-trades-it-called-a-7-cent-profit-skill-1e2cf6bf2562" target="_blank" rel="noreferrer"><time datetime="2026-11-01">01.11.26</time><span>I Rebuilt a Skill Test on 1.8 Million Polymarket Trades. It Called a 7-Cent Profit Skill</span><i class="fx-arrow" data-dir="ne" aria-hidden="true"><span>↗</span></i></a></li>
+              <li><a href="https://medium.com/@gervandre09/3-of-polymarket-accounts-earned-27-of-all-the-gains-most-winners-got-lucky-ea53e2928568" target="_blank" rel="noreferrer"><time datetime="2026-10-31">31.10.26</time><span>3% of Polymarket Accounts Earned 27% of All the Gains. Most Winners Got Lucky</span><i class="fx-arrow" data-dir="ne" aria-hidden="true"><span>↗</span></i></a></li>
+              <li><a href="https://medium.com/@gervandre09/the-best-crypto-trading-ai-might-just-be-the-luckiest-d445074b3960" target="_blank" rel="noreferrer"><time datetime="2026-10-08">08.10.26</time><span>The Best Crypto Trading AI Might Just Be the Luckiest</span><i class="fx-arrow" data-dir="ne" aria-hidden="true"><span>↗</span></i></a></li>
+          </ol>
+        </article>
+      </div>
+    </section>
+
     <!-- ============ 3. PROGETTI (libreria scura, oggetti 3D) ============ -->
     <section class="section projects" id="projects" data-dark-block>
       <div class="wrap projects-head">
         <div>
-          <p class="kicker" data-i18n="projects.kicker">02 — Progetti</p>
-          <h2 class="title" data-title="flap" data-i18n="projects.title">PROGETTI</h2>
+          <p class="kicker" data-i18n="projects.kicker">03 — Progetti</p>
+          <h2 class="title" data-title="line" data-i18n="projects.title">PROGETTI</h2>
         </div>
-        <p class="lead" data-i18n="projects.intro">Tre problemi reali, tre prodotti. Ogni oggetto qui sotto è vivo: trascinalo.</p>
+        <p class="lead" data-i18n="projects.intro">Tre problemi reali, tre prodotti pubblicati. Ogni oggetto si può ruotare.</p>
       </div>
       <div class="wrap projects-grid" data-projects-grid>
         <canvas class="objects-canvas" data-objects-canvas aria-hidden="true"></canvas>
@@ -209,10 +280,10 @@
           <div class="pcard-obj" data-object="next"></div>
           <div class="pcard-meta">
             <span class="pcard-n">04</span>
-            <h3 data-i18n="p4.name">Il prossimo</h3>
-            <p><span data-i18n="p4.type">In costruzione</span> · <span data-i18n="p4.year">2026 →</span></p>
+            <h3 data-i18n="p4.name">GERVA Capital</h3>
+            <p><span data-i18n="p4.type">Algoritmo di trading · privato</span> · <span data-i18n="p4.year">2026 →</span></p>
           </div>
-          <p class="pcard-note" data-i18n="p4.deck">Con TKS sto lavorando a nuovi prototipi. Questo spazio si aggiorna con me.</p>
+          <p class="pcard-note" data-i18n="p4.deck">Il mio algoritmo di trading, in costruzione. Codice e strategia restano privati.</p>
         </article>
       </div>
     </section>
@@ -238,84 +309,80 @@
       </div>
     </div>
 
-    <!-- ============ 4. ESPERIENZE (il percorso: un volo sopra la mappa) ============ -->
-    <section class="section experience" id="experience" data-experience>
-      <div class="exp-pin">
-        <canvas class="flight-canvas" data-flight-canvas aria-hidden="true"></canvas>
-        <div class="wrap exp-head">
-          <p class="kicker" data-i18n="exp.kicker">03 — Esperienze</p>
-          <h2 class="title" data-title="stamp" data-i18n="exp.title">ESPERIENZE</h2>
-          <p class="lead" data-i18n="exp.intro">Cinque tappe, in ordine di tempo. Scorri: l’aereo vola da una all’altra.</p>
+    <!-- ============ 3c. MASKE RACING (finanza e identità di una squadra STEM Racing) ============ -->
+    <section class="section racing" id="racing" data-racing data-dark-block>
+      <i class="racing-stripes" aria-hidden="true"></i>
+      <div class="wrap racing-head">
+        <div>
+          <p class="kicker" data-i18n="mr.kicker">04 — Maske Racing</p>
+          <h2 class="title" data-title="line" data-i18n="mr.title">MASKE RACING</h2>
         </div>
-        <div class="exp-cards" data-exp-cards>
-          <article class="xcard" data-stop="0">
-            <span class="xcard-n">01</span>
-            <time data-i18n="e1.date">Marzo 2025</time>
-            <h3 data-i18n="e1.org">BABLE</h3>
-            <p class="xcard-role" data-i18n="e1.role">Articolo per il magazine digitale di Bergamo</p>
-            <p data-i18n="e1.desc">Ricerca, scrittura e revisione di un pezzo per un pubblico giovane e curioso.</p>
-            <small data-i18n="e1.tag">Ricerca · scrittura</small>
-          </article>
-          <article class="xcard" data-stop="1">
-            <span class="xcard-n">02</span>
-            <time data-i18n="e2.date">Aprile 2026</time>
-            <h3 data-i18n="e2.org">NN Editore</h3>
-            <p class="xcard-role" data-i18n="e2.role">Scheda libro professionale</p>
-            <p data-i18n="e2.desc">Lettura critica, struttura editoriale e sintesi per una casa editrice.</p>
-            <small data-i18n="e2.tag">Analisi · editoria</small>
-          </article>
-          <article class="xcard" data-stop="2">
-            <span class="xcard-n">03</span>
-            <time data-i18n="e3.date">Giugno 2026</time>
-            <h3 data-i18n="e3.org">Obton · Casei Gerola</h3>
-            <p class="xcard-role" data-i18n="e3.role">Visita tecnica a un impianto fotovoltaico</p>
-            <p data-i18n="e3.desc">Raccolta e analisi dei dati di campo sul funzionamento e la resa dell’impianto.</p>
-            <small data-i18n="e3.tag">Energia · dati reali</small>
-          </article>
-          <article class="xcard" data-stop="3">
-            <span class="xcard-n">04</span>
-            <time data-i18n="e4.date">Agosto 2026</time>
-            <h3 data-i18n="e4.org">San Diego, California</h3>
-            <p class="xcard-role" data-i18n="e4.role">Vacanza studio di due settimane</p>
-            <p data-i18n="e4.desc">Corso e vita quotidiana in inglese, dall’altra parte del mondo.</p>
-            <small data-i18n="e4.tag">Inglese · autonomia</small>
-            <a class="xcard-link" href="#sandiego"><span data-i18n="nav.sandiego">San Diego</span> ↓</a>
-          </article>
-          <article class="xcard xcard-now" data-stop="4">
-            <span class="xcard-n">05</span>
-            <time data-i18n="e5.date">Set 2026 — Giu 2027</time>
-            <h3 data-i18n="e5.org">TKS · The Knowledge Society</h3>
-            <p class="xcard-role" data-i18n="e5.role">Innovator</p>
-            <p data-i18n="e5.desc">Dieci mesi su tecnologie emergenti con progetti reali. Qui sto lavorando per trovare la mia strada definitiva.</p>
-            <small data-i18n="e5.tag">AI · prodotto · community globale</small>
-          </article>
-        </div>
-        <div class="exp-foot" aria-hidden="true">
-          <span class="exp-legend"><i></i><b data-i18n="exp.legend">Scorri per volare</b></span>
-          <div class="exp-progress"><i data-exp-progress></i></div>
-        </div>
+        <p class="lead" data-i18n-html="mr.lead">Da quest’anno sono nel team di STEM Racing (ex F1 in Schools) come <strong>co-direttore finanziario</strong>: con un compagno guido tutta la parte economica della squadra.</p>
       </div>
-    </section>
 
-    <!-- ============ 5. SAN DIEGO (carosello a ventaglio) ============ -->
-    <section class="section diary" id="sandiego" data-diary>
-      <div class="wrap diary-head">
-        <p class="kicker" data-i18n="sd.kicker">04 — Diario</p>
-        <h2 class="title" data-title="wave" data-i18n="sd.title">SAN DIEGO</h2>
-        <p class="lead" data-i18n="sd.sub">Vacanza studio · agosto 2026 · due settimane</p>
+      <div class="racing-stage" data-racing-stage>
+        <canvas class="racing-canvas" data-racing-canvas aria-hidden="true"></canvas>
+        <img class="racing-logo" src="assets/maske-logo-light.webp" width="760" height="329" alt="Maske Racing" loading="lazy" decoding="async">
+        <dl class="wrap racing-hud">
+          <div><dt data-i18n="mr.role.k">Ruolo</dt><dd data-i18n="mr.role.v">Co-direttore finanziario</dd></div>
+          <div><dt data-i18n="mr.season.k">Stagione</dt><dd>2026 — 27</dd></div>
+          <div><dt data-i18n="mr.goal.k">Obiettivo</dt><dd data-i18n="mr.goal.v">Vincere</dd></div>
+        </dl>
+        <p class="racing-hint" aria-hidden="true"><i></i><span data-i18n="mr.hint">Scorri: la monoposto gira</span></p>
       </div>
-      <div class="fan" data-fan tabindex="0" aria-roledescription="carosello" aria-label="Foto da San Diego">
-        <div class="fan-stage" data-fan-stage></div>
-        <div class="fan-bar">
-          <button class="fan-btn glass" type="button" data-fan-prev aria-label="Foto precedente" data-i18n-aria="sd.prev" data-magnetic="0.3"><i class="fx-arrow" data-dir="w" aria-hidden="true"><span>←</span></i></button>
-          <p class="fan-caption"><span data-fan-caption></span><small data-fan-counter>01 / 14</small></p>
-          <button class="fan-btn glass" type="button" data-fan-next aria-label="Foto successiva" data-i18n-aria="sd.next" data-magnetic="0.3"><i class="fx-arrow" data-dir="e" aria-hidden="true"><span>→</span></i><svg class="fan-timer" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5"/></svg></button>
-        </div>
-      </div>
-      <div class="wrap diary-words">
-        <p class="diary-quote" data-i18n="sd.quote">Due settimane di corso e vita quotidiana in inglese. Ma soprattutto le persone: compagni arrivati da tutto il mondo e conversazioni tra culture diverse. È la parte che mi è piaciuta di più.</p>
-        <p class="diary-note" data-i18n="sd.quote2">Autonomia, una città nuova e parecchie foto storte.</p>
-        <svg class="diary-sign" viewBox="0 0 785 544" aria-hidden="true"><use href="#signature-paths"/></svg>
+
+      <div class="wrap racing-grid">
+        <article class="mr-card mr-fin" data-rise>
+          <p class="label">Finance</p>
+          <h3 data-i18n="mr.fin.title">Un solo foglio, quattordici pagine</h3>
+          <p class="mr-p" data-i18n="mr.fin.d">L’anno scorso la parte finanziaria è stata il punto che ha fatto perdere la squadra. Siamo ripartiti da lì: un unico foglio per tutti i reparti, diviso in pagine, dove ogni euro ha una riga.</p>
+          <div class="sheet" data-sheet>
+            <div class="sheet-bar" aria-hidden="true"><i></i><i></i><i></i><b>MRT_Finance_Unico</b><span data-sheet-n>01 / 14</span></div>
+            <div class="sheet-view">
+              <p class="sheet-name" data-sheet-name>Home</p>
+              <p class="sheet-desc" data-sheet-desc>Un solo foglio per tutta la squadra: da qui si arriva ovunque.</p>
+              <div class="sheet-rows" data-sheet-rows aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <ul class="sheet-tabs" data-sheet-tabs>
+                <li><button type="button" class="sheet-tab" data-g="team"><b>Home</b><span hidden data-i18n="mr.t1">Un solo foglio per tutta la squadra: da qui si arriva ovunque.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="team"><b>Richieste</b><span hidden data-i18n="mr.t2">Ogni reparto chiede una spesa: una riga per ogni cosa che serve.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="team"><b>Guida</b><span hidden data-i18n="mr.t3">Regole e soglie di approvazione, in un minuto.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Dashboard</b><span hidden data-i18n="mr.t4">Il quadro generale: KPI, alert e grafici calcolati dai registri.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Budget</b><span hidden data-i18n="mr.t5">Il fabbisogno voce per voce e quanto resta.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Movimenti</b><span hidden data-i18n="mr.t6">Il registro delle spese: una riga per ogni uscita.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Entrate</b><span hidden data-i18n="mr.t7">Le sponsorizzazioni in denaro: contano solo quelle firmate e incassate.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>CRM</b><span hidden data-i18n="mr.t8">La pipeline degli sponsor, con la probabilità di ogni fase.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>In-kind</b><span hidden data-i18n="mr.t9">Beni e servizi donati dagli sponsor, a prezzo di mercato.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Cassa</b><span hidden data-i18n="mr.t10">La previsione di cassa, mese per mese.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>ROI</b><span hidden data-i18n="mr.t11">Quanto valore rendiamo a ogni sponsor per ogni euro ricevuto.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Rischi</b><span hidden data-i18n="mr.t12">Probabilità per impatto, su una scala da 1 a 5.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Avanzamento</b><span hidden data-i18n="mr.t13">Earned value: costi e tempi di ogni reparto a confronto.</span></button></li>
+                <li><button type="button" class="sheet-tab" data-g="fin"><b>Config</b><span hidden data-i18n="mr.t14">Parametri ed elenchi: si cambiano qui, una volta sola.</span></button></li>
+            </ul>
+          </div>
+          <p class="mr-win" data-i18n="mr.fin.goal">Quest’anno si vince.</p>
+        </article>
+
+        <article class="mr-card mr-id" data-rise>
+          <p class="label" data-i18n="mr.id.label">Identità visiva</p>
+          <h3 data-i18n="mr.id.title">Un marchio. Un angolo. Un rosso.</h3>
+          <p class="mr-p" data-i18n="mr.id.d">Non era il mio compito, ma l’identità non mi convinceva. L’ho studiata a fondo e ridisegnata da capo: logo, colori, caratteri e regole d’uso.</p>
+          <div class="mr-logos">
+            <figure class="on-white"><img src="assets/maske-logo.webp" width="760" height="329" alt="Logo Maske Racing su bianco" data-i18n-alt="mr.logo.white" loading="lazy" decoding="async"></figure>
+            <figure class="on-black"><img src="assets/maske-logo-light.webp" width="760" height="329" alt="Logo Maske Racing su nero" data-i18n-alt="mr.logo.black" loading="lazy" decoding="async"></figure>
+          </div>
+          <div class="mr-specs">
+            <div class="mr-angle">
+              <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M8 72h104" /><path d="M8 72 96.5 4.1" class="is-red"/><path d="M44 72a36 36 0 0 0-7.4-21.9" /></svg>
+              <p><b>37,5°</b><span data-i18n="mr.id.angle">l’unica diagonale dell’identità</span></p>
+            </div>
+            <ul class="mr-swatches" aria-label="Palette">
+              <li class="sw-carbon"><b>Carbon</b><span>60%</span></li>
+              <li class="sw-white"><b>White</b><span>30%</span></li>
+              <li class="sw-red"><b>Red</b><span>10%</span></li>
+            </ul>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -325,7 +392,7 @@
         <div class="wrap edu-grid">
           <div class="edu-head">
             <p class="kicker" data-i18n="edu.kicker">05 — Formazione</p>
-            <h2 class="title" data-title="chalk" data-i18n="edu.title">FORMAZIONE</h2>
+            <h2 class="title" data-title="line" data-i18n="edu.title">FORMAZIONE</h2>
           </div>
           <div class="edu-text">
             <ol class="edu-list" data-edu-list>
@@ -378,7 +445,7 @@
         <p class="skills-ghost" aria-hidden="true"><span data-skill-ghost>01</span></p>
         <div class="wrap skills-head">
           <p class="kicker" data-i18n="sk.kicker">06 — Competenze</p>
-          <h2 class="title" data-title="orbit" data-i18n="sk.title">COMPETENZE</h2>
+          <h2 class="title" data-title="line" data-i18n="sk.title">COMPETENZE</h2>
           <p class="lead" data-i18n="sk.intro">Sette discipline che uso insieme.</p>
         </div>
         <ol class="deck" data-deck>
@@ -475,60 +542,14 @@
       </div>
     </section>
 
-    <!-- ============ 8. LINGUE ============ -->
-    <section class="section languages" id="languages" data-langs data-dark-block>
-      <div class="wrap">
-        <p class="kicker" data-i18n="lang.kicker">07 — Lingue</p>
-        <h2 class="title" data-title="morph" data-i18n="lang.title">LINGUE</h2>
-        <div class="langs">
-          <div class="globe-box">
-            <canvas class="globe" data-globe aria-hidden="true"></canvas>
-          </div>
-          <div class="lang-side">
-            <div class="hello" aria-hidden="true">
-              <p class="hello-word" data-hello-word><span class="hello-slot">Ciao.</span></p>
-              <p class="hello-meta"><i class="hello-wave"><b></b><b></b><b></b><b></b></i><span data-hello-meta>Italiano · Madrelingua</span></p>
-            </div>
-            <ul class="lang-grid" data-lang-list>
-            <li class="lang-tile" data-lang-row data-rise data-press data-code="it" data-hello="Ciao" style="--i:0">
-              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">IT</b><span class="lang-level" data-i18n="l1.l">Madrelingua</span></p>
-              <h3 data-i18n="l1.n">Italiano</h3>
-              <p class="lang-note" data-i18n="l1.note">Leggo, scrivo, discuto. Anche troppo.</p>
-              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li class="is-on" style="--s:1">A2</li><li class="is-on" style="--s:2">B1</li><li class="is-on" style="--s:3">B2</li><li class="is-on" style="--s:4">C1</li><li class="is-on" style="--s:5">C2</li></ol>
-            </li>
-            <li class="lang-tile" data-lang-row data-rise data-press data-code="en" data-hello="Hello" style="--i:1">
-              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">EN</b><span class="lang-level" data-i18n="l2.l">B2 in uso</span></p>
-              <h3 data-i18n="l2.n">Inglese</h3>
-              <p class="lang-note" data-i18n="l2.note">Cambridge B1 Preliminary certificato · obiettivo C1</p>
-              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li class="is-on" style="--s:1">A2</li><li class="is-on is-cert" style="--s:2">B1</li><li class="is-on" style="--s:3">B2</li><li class="is-goal" style="--s:4">C1</li><li style="--s:5">C2</li></ol>
-            </li>
-            <li class="lang-tile" data-lang-row data-rise data-press data-code="es" data-hello="Hola" style="--i:2">
-              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">ES</b><span class="lang-level" data-i18n="l3.l">A1</span></p>
-              <h3 data-i18n="l3.n">Spagnolo</h3>
-              <p class="lang-note" data-i18n="l3.note">Base</p>
-              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li style="--s:1">A2</li><li style="--s:2">B1</li><li style="--s:3">B2</li><li style="--s:4">C1</li><li style="--s:5">C2</li></ol>
-            </li>
-            <li class="lang-tile" data-lang-row data-rise data-press data-code="zh" data-hello="你好" data-cjk style="--i:3">
-              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">中</b><span class="lang-level" data-i18n="l4.l">A1</span></p>
-              <h3 data-i18n="l4.n">Cinese</h3>
-              <p class="lang-note" data-i18n="l4.note">Una passione da sempre</p>
-              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li style="--s:1">A2</li><li style="--s:2">B1</li><li style="--s:3">B2</li><li style="--s:4">C1</li><li style="--s:5">C2</li></ol>
-            </li>
-            </ul>
-            <p class="cefr-legend" aria-hidden="true"><span><i class="lg-on"></i><span data-i18n="lang.legend.on">Raggiunto</span></span><span><i class="lg-cert">✓</i><span data-i18n="lang.legend.cert">Certificato</span></span><span><i class="lg-goal"></i><span data-i18n="lang.legend.goal">Obiettivo</span></span></p>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <!-- ============ 9. SCRITTI: Medium su un portatile 3D che si apre con lo scroll ============ -->
     <section class="section writing" id="writing" data-writing>
       <div class="writing-pin">
         <div class="wrap writing-grid">
           <div class="writing-copy">
-            <p class="kicker" data-i18n="wr.kicker">08 — Scritti</p>
-            <h2 class="title" data-title="flap" data-i18n="wr.title">SCRITTI</h2>
-            <p class="lead" data-i18n="wr.lead">Su Medium scrivo di AI, tecnologia e futuro: le storie vere dietro i titoli che girano, spiegate senza fumo.</p>
+            <p class="kicker" data-i18n="wr.kicker">07 — Scritti</p>
+            <h2 class="title" data-title="line" data-i18n="wr.title">SCRITTI</h2>
+            <p class="lead" data-i18n="wr.lead">Su Medium scrivo di AI, mercati e tecnologia: cosa dicono davvero i dati dietro i titoli.</p>
             <ul class="writing-topics" aria-label="Di cosa scrivo" data-i18n-aria="wr.topics">
               <li data-i18n="wr.t1">AI</li><li data-i18n="wr.t2">Tecnologia</li><li data-i18n="wr.t3">Sicurezza</li><li data-i18n="wr.t4">Futuro</li>
             </ul>
@@ -547,11 +568,139 @@
       </div>
     </section>
 
+    <!-- ============ 4. ESPERIENZE (il percorso: un volo sopra la mappa) ============ -->
+    <section class="section experience" id="experience" data-experience>
+      <div class="exp-pin">
+        <canvas class="flight-canvas" data-flight-canvas aria-hidden="true"></canvas>
+        <div class="wrap exp-head">
+          <p class="kicker" data-i18n="exp.kicker">08 — Esperienze</p>
+          <h2 class="title" data-title="line" data-i18n="exp.title">ESPERIENZE</h2>
+          <p class="lead" data-i18n="exp.intro">Cinque tappe, in ordine di tempo.</p>
+        </div>
+        <div class="exp-cards" data-exp-cards>
+          <article class="xcard" data-stop="0">
+            <span class="xcard-n">01</span>
+            <time data-i18n="e1.date">Marzo 2025</time>
+            <h3 data-i18n="e1.org">BABLE</h3>
+            <p class="xcard-role" data-i18n="e1.role">Articolo per il magazine digitale di Bergamo</p>
+            <p data-i18n="e1.desc">Ricerca, scrittura e revisione di un pezzo per un pubblico giovane e curioso.</p>
+            <small data-i18n="e1.tag">Ricerca · scrittura</small>
+          </article>
+          <article class="xcard" data-stop="1">
+            <span class="xcard-n">02</span>
+            <time data-i18n="e2.date">Aprile 2026</time>
+            <h3 data-i18n="e2.org">NN Editore</h3>
+            <p class="xcard-role" data-i18n="e2.role">Scheda libro professionale</p>
+            <p data-i18n="e2.desc">Lettura critica, struttura editoriale e sintesi per una casa editrice.</p>
+            <small data-i18n="e2.tag">Analisi · editoria</small>
+          </article>
+          <article class="xcard" data-stop="2">
+            <span class="xcard-n">03</span>
+            <time data-i18n="e3.date">Giugno 2026</time>
+            <h3 data-i18n="e3.org">Obton · Casei Gerola</h3>
+            <p class="xcard-role" data-i18n="e3.role">Visita tecnica a un impianto fotovoltaico</p>
+            <p data-i18n="e3.desc">Raccolta e analisi dei dati di campo sul funzionamento e la resa dell’impianto.</p>
+            <small data-i18n="e3.tag">Energia · dati reali</small>
+          </article>
+          <article class="xcard" data-stop="3">
+            <span class="xcard-n">04</span>
+            <time data-i18n="e4.date">Agosto 2026</time>
+            <h3 data-i18n="e4.org">San Diego, California</h3>
+            <p class="xcard-role" data-i18n="e4.role">Vacanza studio di due settimane</p>
+            <p data-i18n="e4.desc">Corso e vita quotidiana in inglese, dall’altra parte del mondo.</p>
+            <small data-i18n="e4.tag">Inglese · autonomia</small>
+            <a class="xcard-link" href="#sandiego"><span data-i18n="nav.sandiego">San Diego</span> ↓</a>
+          </article>
+          <article class="xcard xcard-now" data-stop="4">
+            <span class="xcard-n">05</span>
+            <time data-i18n="e5.date">Set 2026 — Giu 2027</time>
+            <h3 data-i18n="e5.org">TKS · The Knowledge Society</h3>
+            <p class="xcard-role" data-i18n="e5.role">Innovator · Velocity</p>
+            <p data-i18n="e5.desc">Dieci mesi su tecnologie emergenti con progetti reali. Ammesso a Velocity, qui sto lavorando per trovare la mia strada definitiva.</p>
+            <small data-i18n="e5.tag">AI · prodotto · community globale</small>
+            <a class="xcard-link" href="#tks"><span data-i18n="nav.tks">TKS · Velocity</span> ↑</a>
+          </article>
+        </div>
+        <div class="exp-foot" aria-hidden="true">
+          <span class="exp-legend"><i></i><b data-i18n="exp.legend">Scorri per volare</b></span>
+          <div class="exp-progress"><i data-exp-progress></i></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ 5. SAN DIEGO (carosello a ventaglio) ============ -->
+    <section class="section diary" id="sandiego" data-diary>
+      <div class="wrap diary-head">
+        <p class="kicker" data-i18n="sd.kicker">09 — Diario</p>
+        <h2 class="title" data-title="line" data-i18n="sd.title">SAN DIEGO</h2>
+        <p class="lead" data-i18n="sd.sub">Vacanza studio · agosto 2026 · due settimane</p>
+      </div>
+      <div class="fan" data-fan tabindex="0" role="group" aria-roledescription="carosello" aria-label="Foto da San Diego" data-i18n-aria="sd.fan.aria">
+        <div class="fan-stage" data-fan-stage></div>
+        <div class="fan-bar">
+          <button class="fan-btn glass" type="button" data-fan-prev aria-label="Foto precedente" data-i18n-aria="sd.prev" data-magnetic="0.3"><i class="fx-arrow" data-dir="w" aria-hidden="true"><span>←</span></i></button>
+          <p class="fan-caption"><span data-fan-caption></span><small data-fan-counter>01 / 14</small></p>
+          <button class="fan-btn glass" type="button" data-fan-next aria-label="Foto successiva" data-i18n-aria="sd.next" data-magnetic="0.3"><i class="fx-arrow" data-dir="e" aria-hidden="true"><span>→</span></i><svg class="fan-timer" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22.5"/></svg></button>
+        </div>
+      </div>
+      <div class="wrap diary-words">
+        <p class="diary-quote" data-i18n="sd.quote">Due settimane di corso e vita quotidiana in inglese. Ma soprattutto le persone: compagni arrivati da tutto il mondo e conversazioni tra culture diverse. È la parte che mi è piaciuta di più.</p>
+        <p class="diary-note" data-i18n="sd.quote2">Autonomia, una città nuova, un’altra lingua.</p>
+        <svg class="diary-sign" viewBox="0 0 785 544" aria-hidden="true"><use href="#signature-paths"/></svg>
+      </div>
+    </section>
+
+    <!-- ============ 8. LINGUE ============ -->
+    <section class="section languages" id="languages" data-langs data-dark-block>
+      <div class="wrap">
+        <p class="kicker" data-i18n="lang.kicker">10 — Lingue</p>
+        <h2 class="title" data-title="line" data-i18n="lang.title">LINGUE</h2>
+        <div class="langs">
+          <div class="globe-box">
+            <canvas class="globe" data-globe aria-hidden="true"></canvas>
+          </div>
+          <div class="lang-side">
+            <div class="hello" aria-hidden="true">
+              <p class="hello-word" data-hello-word><span class="hello-slot">Ciao.</span></p>
+              <p class="hello-meta"><i class="hello-wave"><b></b><b></b><b></b><b></b></i><span data-hello-meta>Italiano · Madrelingua</span></p>
+            </div>
+            <ul class="lang-grid" data-lang-list>
+            <li class="lang-tile" data-lang-row data-rise data-press data-code="it" data-hello="Ciao" style="--i:0">
+              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">IT</b><span class="lang-level" data-i18n="l1.l">Madrelingua</span></p>
+              <h3 data-i18n="l1.n">Italiano</h3>
+              <p class="lang-note" data-i18n="l1.note">Lettura, scrittura, discussione</p>
+              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li class="is-on" style="--s:1">A2</li><li class="is-on" style="--s:2">B1</li><li class="is-on" style="--s:3">B2</li><li class="is-on" style="--s:4">C1</li><li class="is-on" style="--s:5">C2</li></ol>
+            </li>
+            <li class="lang-tile" data-lang-row data-rise data-press data-code="en" data-hello="Hello" style="--i:1">
+              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">EN</b><span class="lang-level" data-i18n="l2.l">B2 in uso</span></p>
+              <h3 data-i18n="l2.n">Inglese</h3>
+              <p class="lang-note" data-i18n="l2.note">Cambridge B1 Preliminary certificato · obiettivo C1</p>
+              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li class="is-on" style="--s:1">A2</li><li class="is-on is-cert" style="--s:2">B1</li><li class="is-on" style="--s:3">B2</li><li class="is-goal" style="--s:4">C1</li><li style="--s:5">C2</li></ol>
+            </li>
+            <li class="lang-tile" data-lang-row data-rise data-press data-code="es" data-hello="Hola" style="--i:2">
+              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">ES</b><span class="lang-level" data-i18n="l3.l">A1</span></p>
+              <h3 data-i18n="l3.n">Spagnolo</h3>
+              <p class="lang-note" data-i18n="l3.note">Base</p>
+              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li style="--s:1">A2</li><li style="--s:2">B1</li><li style="--s:3">B2</li><li style="--s:4">C1</li><li style="--s:5">C2</li></ol>
+            </li>
+            <li class="lang-tile" data-lang-row data-rise data-press data-code="zh" data-hello="你好" data-cjk style="--i:3">
+              <p class="lang-tile-top"><b class="lang-code" aria-hidden="true">中</b><span class="lang-level" data-i18n="l4.l">A1</span></p>
+              <h3 data-i18n="l4.n">Cinese</h3>
+              <p class="lang-note" data-i18n="l4.note">Studio personale</p>
+              <ol class="cefr" aria-hidden="true"><li class="is-on" style="--s:0">A1</li><li style="--s:1">A2</li><li style="--s:2">B1</li><li style="--s:3">B2</li><li style="--s:4">C1</li><li style="--s:5">C2</li></ol>
+            </li>
+            </ul>
+            <p class="cefr-legend" aria-hidden="true"><span><i class="lg-on"></i><span data-i18n="lang.legend.on">Raggiunto</span></span><span><i class="lg-cert">✓</i><span data-i18n="lang.legend.cert">Certificato</span></span><span><i class="lg-goal"></i><span data-i18n="lang.legend.goal">Obiettivo</span></span></p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- ============ 10. CONTATTI ============ -->
     <section class="section contact" id="contact">
       <div class="wrap">
-        <p class="kicker" data-i18n="ct.kicker">08 — Contatti</p>
-        <h2 class="title" data-title="rise" data-i18n="ct.title">PARLIAMONE</h2>
+        <p class="kicker" data-i18n="ct.kicker">11 — Contatti</p>
+        <h2 class="title" data-title="line" data-i18n="ct.title">PARLIAMONE</h2>
         <p class="lead" data-i18n="ct.text">Vivo a Bergamo. Mi interessano le persone ambiziose e i problemi che vale la pena risolvere.</p>
         <a class="cta fx-fill" href="https://www.linkedin.com/in/andrea-gervasoni-121639375" target="_blank" rel="noreferrer" data-magnetic="0.22"><span data-i18n="ct.cta">Scrivimi su LinkedIn</span><i class="fx-arrow" data-dir="ne" aria-hidden="true"><span>↗</span></i></a>
       </div>
@@ -565,27 +714,30 @@
       <p class="footer-statement" data-i18n-html="ft.statement">SEMPRE IN <em>COSTRUZIONE</em>.</p>
       <div class="footer-avatar" data-footer-avatar>
         <canvas id="avatar-footer" aria-hidden="true"></canvas>
-        <button class="footer-wave glass" type="button" data-wave><span data-i18n="ft.wave">Clicca: ti saluto.</span></button>
+        <button class="footer-wave glass" type="button" data-wave><span data-i18n="ft.wave">Clicca per un saluto</span></button>
       </div>
-      <nav class="footer-col footer-pages" aria-label="Pagine">
+      <nav class="footer-col footer-pages" aria-label="Pagine" data-i18n-aria="ft.pages">
         <p class="label" data-i18n="ft.pages">Pagine</p>
         <a class="fx-roll" href="#about"><span data-i18n="nav.about">Chi sono</span></a>
+        <a class="fx-roll" href="#tks"><span data-i18n="nav.tks">TKS · Velocity</span></a>
         <a class="fx-roll" href="#projects"><span data-i18n="nav.projects">Progetti</span></a>
-        <a class="fx-roll" href="#experience"><span data-i18n="nav.experience">Esperienze</span></a>
+        <a class="fx-roll" href="#racing"><span data-i18n="nav.racing">Maske Racing</span></a>
         <a class="fx-roll" href="#education"><span data-i18n="nav.education">Formazione</span></a>
         <a class="fx-roll" href="#skills"><span data-i18n="nav.skills">Competenze</span></a>
         <a class="fx-roll" href="#writing"><span data-i18n="nav.writing">Scritti</span></a>
+        <a class="fx-roll" href="#experience"><span data-i18n="nav.experience">Esperienze</span></a>
       </nav>
       <nav class="footer-col footer-follow" aria-label="Social">
         <p class="label" data-i18n="ft.follow">Trovami</p>
         <a class="fx-roll" href="https://www.linkedin.com/in/andrea-gervasoni-121639375" target="_blank" rel="noreferrer"><span>LinkedIn</span></a>
         <a class="fx-roll" href="https://github.com/Andrea-Gervasoni" target="_blank" rel="noreferrer"><span>GitHub</span></a>
+        <a class="fx-roll" href="https://medium.com/@gervandre09" target="_blank" rel="noreferrer"><span>Medium</span></a>
         <a class="fx-roll" href="https://andrea-gervasoni.github.io/Orizzonte-site/" target="_blank" rel="noreferrer"><span>Orizzonte</span></a>
         <a class="fx-roll" href="https://andrea-gervasoni.github.io/formularium/" target="_blank" rel="noreferrer"><span>Formularium</span></a>
       </nav>
       <div class="footer-bottom">
         <span data-i18n="ft.copy">© 2026 Andrea Gervasoni · Bergamo, Italia</span>
-        <span data-i18n="ft.made">Fatto a mano con Three.js, GSAP e un po’ di pazienza.</span>
+        <span data-i18n="ft.made">Progettato e scritto a mano. Three.js, GSAP.</span>
         <a class="fx-roll footer-top" href="#top"><span data-i18n="ft.top">Torna su</span><i class="fx-arrow" data-dir="n" aria-hidden="true"><span>↑</span></i></a>
       </div>
     </div>

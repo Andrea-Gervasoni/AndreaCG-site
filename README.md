@@ -14,6 +14,7 @@ l'avatar che saluta.
 ```
 index.html          contenuto e struttura (testo italiano di default, chiavi data-i18n)
 css/style.css       design system, sezioni, vetro liquido, effetti dei titoli, responsive
+css/sections.css    sezioni TKS · Velocity e Maske Racing, ritocchi trasversali (si carica dopo style.css)
 js/main.js          punto d'ingresso: lingua, Lenis, ciclo di rendering unico, avvio
 js/data.js          tutti i testi IT/EN, link, foto (unica fonte di verità dei contenuti)
 js/i18n.js          cambio lingua (memorizzato), ?lang=it|en forza la lingua
@@ -29,6 +30,9 @@ js/titles.js        ingressi dei titoli: particelle, tabellone, timbro, onda, ge
 js/menu.js          menu a schermo intero
 js/glass.js         vetro liquido: riflesso che segue il cursore, rifrazione SVG dove supportata
 js/dialog.js        scheda di dettaglio di un progetto
+js/medium.js        sezione Scritti: portatile 3D con Medium sullo schermo
+js/velocity.js      sezione TKS · Velocity: i cento puntini dell'ammissione e il grafico (illustrativo) del focus project
+js/racing.js        sezione Maske Racing: monoposto low-poly che gira con lo scroll, linguette del foglio Finance
 vendor/             three.module.min.js (r170), gsap + ScrollTrigger (3.12.5), lenis (1.1.18)
 assets/             foto ottimizzate (jpg + webp, due misure), firma SVG, favicon, ritratto, logo TKS (marchio di The Knowledge Society, usato per indicare la partecipazione al programma)
 tests/              controlli di integrità (node --test) e screenshot deterministici (shot.mjs)

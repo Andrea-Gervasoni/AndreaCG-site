@@ -46,7 +46,7 @@ export function initProjectDialog({ objects, lockScroll, unlockScroll }) {
     objects?.mountDialog(name, objSlot);
     document.documentElement.classList.add('has-dialog');
     lockScroll?.();
-    setTimeout(() => root.querySelector('[data-pdialog-close]')?.focus({ preventScroll: true }), 50);
+    setTimeout(() => root.querySelector('.pdialog-close')?.focus({ preventScroll: true }), 50);   /* il pulsante, non lo sfondo (che ha lo stesso attributo) */
   }
   function close() {
     if (!current) return;

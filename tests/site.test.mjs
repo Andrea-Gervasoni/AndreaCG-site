@@ -41,7 +41,7 @@ test('le cinque tappe del volo hanno una scheda ciascuna', () => {
 });
 
 test('i moduli JavaScript hanno una sintassi valida', async () => {
-  for (const f of ['main', 'field', 'avatar', 'objects', 'scroll', 'titles', 'menu', 'glass', 'carousel', 'dialog', 'i18n', 'data', 'brand', 'flight', 'education']) {
+  for (const f of ['main', 'field', 'avatar', 'objects', 'scroll', 'titles', 'menu', 'glass', 'carousel', 'dialog', 'i18n', 'data', 'brand', 'flight', 'education', 'skills', 'languages', 'medium', 'velocity', 'racing']) {
     const src = readFileSync(new URL(`js/${f}.js`, root), 'utf8');
     assert.ok(src.length > 100, f);
     /* import dinamico: fallisce se il file non è parsabile */
@@ -51,8 +51,15 @@ test('i moduli JavaScript hanno una sintassi valida', async () => {
 
 test('i fatti chiave restano nel testo', () => {
   const it = JSON.stringify(TEXT.it);
-  for (const fact of ['$1.500', '48 h', 'TKS Innovator', 'San Diego', 'Mascheroni', 'strada definitiva', 'Cambridge']) assert.ok(it.includes(fact), fact);
+  for (const fact of ['$1.500', '48 h', 'TKS Innovator', 'San Diego', 'Mascheroni', 'strada definitiva', 'Cambridge', 'Velocity', 'Maske Racing', 'co-direttore finanziario', 'focus project', 'fase Build', 'GERVA Capital']) assert.ok(it.includes(fact), fact);
   assert.ok(SITE.linkedin.startsWith('https://www.linkedin.com/'));
+});
+
+test('le sezioni nuove: quattro fasi del focus, quattordici pagine del foglio, tre articoli', () => {
+  assert.equal((html.match(/data-i18n="tk\.ph\d\.n"/g) || []).length, 4);
+  assert.equal((html.match(/class="sheet-tab"/g) || []).length, 14);
+  assert.equal((html.match(/href="https:\/\/medium\.com\/@gervandre09\/[^"]+"/g) || []).length, 3);
+  for (const f of ['assets/maske-logo.webp', 'assets/maske-logo-light.webp', 'css/sections.css']) assert.ok(existsSync(new URL(f, root)), f);
 });
 
 test('nessun riferimento ai file della vecchia versione', () => {

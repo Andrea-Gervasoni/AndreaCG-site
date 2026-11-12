@@ -20,7 +20,16 @@ export function initMenu({ onNavigate, lockScroll, unlockScroll }) {
     const base = parseFloat(getComputedStyle(links[0]).fontSize);
     let ratio = 1;
     names.forEach((n) => { const avail = n.clientWidth - HOVER_SHIFT; if (avail > 0 && n.scrollWidth > avail) ratio = Math.min(ratio, avail / n.scrollWidth); });
-    if (ratio < 1) list.style.setProperty('--menu-fs', `${base * ratio * 0.98}px`);
+    let fs = ratio < 1 ? base * ratio * 0.98 : base;
+    if (ratio < 1) list.style.setProperty('--menu-fs', `${fs}px`);
+    /* …e in altezza: su schermi bassi le voci si rimpiccioliscono finché il pannello non ci sta tutto
+       (i link in fondo restavano sotto il bordo, raggiungibili solo scorrendo) */
+    const panel = menu.querySelector('.menu-panel');
+    const minimo = Math.max(20, base * 0.72);   /* non oltre: sotto questa misura le voci non guadagnano più spazio */
+    for (let giro = 0; panel && giro < 5 && panel.scrollHeight > panel.clientHeight + 1 && fs > minimo; giro++) {
+      fs = Math.max(minimo, fs * Math.max(0.8, panel.clientHeight / panel.scrollHeight) * 0.98);
+      list.style.setProperty('--menu-fs', `${fs}px`);
+    }
   }
   window.addEventListener('resize', fitMenu);
 
