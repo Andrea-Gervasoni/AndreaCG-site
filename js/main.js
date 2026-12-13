@@ -12,7 +12,7 @@ import { initGlass } from './glass.js';
 import { createFan } from './carousel.js';
 import { initProjectDialog } from './dialog.js';
 import { initScroll } from './scroll.js';
-import { fitLockup, createSignature } from './brand.js';
+import { createSignature } from './brand.js';
 import { createFlight } from './flight.js';
 import { createEducation } from './education.js';
 import { initButtons, animateLanguageSwap } from './buttons.js';
@@ -149,7 +149,6 @@ const tksSection = document.querySelector('[data-tks]');
 if (tksSection) createVelocity({ section: tksSection });
 const racingSection = document.querySelector('[data-racing]');
 const racing = racingSection ? createRacing({ section: racingSection, canvas: racingSection.querySelector('[data-racing-canvas]'), reduced }) : null;
-fitLockup(document.querySelector('[data-lockup]'), { width: 150 });
 
 /* --- cambio lingua: aggiorna ciò che dipende dal testo --- */
 onLanguageChange((lang) => {

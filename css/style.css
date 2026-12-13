@@ -202,11 +202,10 @@ main { position: relative; z-index: 2; }
 html.has-dialog .topbar { opacity: 0; transition: opacity .3s; }
 html.has-dialog .topbar > * { visibility: hidden; transition: visibility 0s .3s; }
 .topbar[data-on-dark="true"] { --fg: var(--paper); --glass-bg: rgba(30, 34, 46, .4); --glass-line: rgba(255, 255, 255, .22); color: var(--paper); }
-.lockup { display: block; width: 164px; color: inherit; }
-.lockup-svg { width: 100%; height: auto; overflow: visible; }
-.lockup-svg text { fill: currentColor; }
-.lockup-first { font-family: var(--serif); font-weight: 400; }
-.lockup-last { font-family: var(--sans); font-weight: 850; font-stretch: 115%; }
+/* Il nome in alto è il logo compatto del marchio (monogramma AG + nome su due righe, 4,91 : 1): 232 px di
+   larghezza danno 47 px di altezza, quanto i pulsanti accanto. La guida fissa il minimo a 150 px. */
+.lockup { display: block; width: 232px; color: inherit; }
+.lockup-svg { width: 100%; height: auto; overflow: visible; fill: currentColor; }
 .topbar-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .lang-toggle {
   position: relative; display: inline-flex; align-items: center; height: 48px; padding: 5px; border-radius: 999px; overflow: hidden;
@@ -457,6 +456,13 @@ html.has-dialog .topbar > * { visibility: hidden; transition: visibility 0s .3s;
 .xcard-link { justify-self: start; margin-top: 8px; font-size: var(--fs-label); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; border-bottom: 1px solid currentColor; padding-bottom: 2px; }
 .xcard-now { background: rgba(22, 25, 35, .9); color: var(--paper); border-color: var(--ink); --fg-muted: rgba(243, 241, 234, .66); }
 .xcard-now .xcard-n, .xcard-now small { color: var(--accent); }
+/* schermo largo ma basso (un portatile 1366×768 lascia circa 650 px utili): la scheda si compatta,
+   così l'ultima tappa, la più alta, sta nel riquadro senza salire sopra il sottotitolo */
+@media (min-width: 861px) and (min-height: 561px) and (max-height: 720px) {
+  .xcard { width: clamp(340px, 34vw, 440px); padding: 18px 22px; gap: 5px; }
+  .xcard h3 { font-size: calc(var(--fs-h3) * .86); }
+  .xcard small, .xcard-link { margin-top: 4px; }
+}
 .exp-foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 4vh; z-index: 2; display: grid; gap: 12px; }
 .exp-legend { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-label); font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--fg-muted); }
 .exp-legend i { width: 26px; height: 1px; background: var(--accent); }
@@ -466,12 +472,22 @@ html.has-dialog .topbar > * { visibility: hidden; transition: visibility 0s .3s;
 /* ---------- 7. San Diego: carosello a ventaglio ---------- */
 .diary { padding-bottom: clamp(80px, 12vh, 140px); }
 .diary-head { position: relative; z-index: 2; }
-.fan { position: relative; display: grid; grid-template-rows: 1fr auto; gap: 18px; height: clamp(460px, 64vh, 660px); margin-top: -1vh; outline: none; }
+.fan { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 18px; height: clamp(500px, 64vh, 660px); margin-top: -1vh; outline: none; }
 .fan:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: var(--radius); corner-shape: var(--corner); }
-.fan-stage { position: relative; overflow: hidden; cursor: grab; touch-action: pan-y; }
+/* Il palco taglia le carte che scendono lungo l'arco. Un taglio netto però troncava anche le ombre e sotto le
+   foto restava una fascia grigia chiusa da una riga: l'ultimo tratto del palco sfuma, così ombre e carte
+   svaniscono nella carta. Più sotto (vedi @supports) la foto si misura sull'altezza vera del palco, perché
+   tra la foto e quel tratto resti sempre spazio. */
+.fan-stage {
+  --fan-fade: 40px;
+  position: relative; overflow: hidden; cursor: grab; touch-action: pan-y;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fan-fade)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fan-fade)), transparent);
+}
 .fan-stage.is-dragging { cursor: grabbing; }
 .fan-card {
-  position: absolute; left: 50%; top: calc(100% * var(--lift, .5) + var(--fan-r, 2400px)); width: clamp(170px, 19vw, 280px); aspect-ratio: 3 / 4;
+  --fan-w: clamp(170px, 19vw, 280px);
+  position: absolute; left: 50%; top: calc(100% * var(--lift, .5) + var(--fan-r, 2400px)); width: var(--fan-w); aspect-ratio: 3 / 4;
   border-radius: var(--r-m); corner-shape: var(--corner); overflow: hidden; background: var(--paper-2); box-shadow: 0 30px 60px -30px rgba(22, 25, 35, .6);
   transform-origin: 50% 50%; will-change: transform, opacity; user-select: none; -webkit-user-select: none;
 }
@@ -864,15 +880,15 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .facts dt { font-size: var(--fs-num); }
   .facts dd { font-size: var(--fs-small); }
   .about-grid { margin-top: 56px; gap: 22px; }
-  /* topbar da telefono: lingua a sinistra, nome al centro, menu a destra */
+  /* topbar da telefono: come su computer, logo a sinistra, lingua e menu a destra. Il logo compatto è largo e
+     basso: al centro, tra lingua e menu, non avrebbe i 150 px minimi che la guida del marchio richiede */
   .topbar { grid-template-columns: 1fr auto 1fr; padding: calc(12px + env(safe-area-inset-top)) var(--gutter) 12px; gap: 10px; }
-  .lockup { width: 118px; grid-column: 2; grid-row: 1; justify-self: center; }
-  .topbar-actions { display: contents; }
-  .lang-toggle { grid-column: 1; grid-row: 1; justify-self: start; height: 44px; padding: 4px; }
+  .lockup { width: clamp(150px, 21vw, 180px); }
+  .lang-toggle { height: 44px; padding: 4px; }
   .lang-knob { top: 4px; left: 4px; width: 40px; height: 36px; }
   .lang-toggle[data-lang="en"] .lang-knob { transform: translateX(40px); } .lang-toggle[data-lang="en"]:active .lang-knob { transform: translateX(40px) scaleX(1.12); }
   .lang-toggle span { width: 40px; height: 36px; }
-  .menu-btn { grid-column: 3; grid-row: 1; justify-self: end; width: 44px; height: 44px; }
+  .menu-btn { width: 44px; height: 44px; }
   /* landing: il busto tocca il fondo, la tessera piccola in basso a sinistra, l'invito a scorrere in basso a destra */
   .badge { width: 106px; height: 182px; bottom: 18px; left: var(--gutter); }
   .badge-face { padding: 8px 8px 7px; gap: 2px; border-radius: var(--r-xs); corner-shape: var(--corner); }
@@ -909,7 +925,7 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .xcard { left: 50%; top: auto; bottom: 12vh; width: min(88vw, 420px); padding: 18px 20px; }
   .exp-foot { bottom: 2.5vh; }
   .fan { height: 60vh; }
-  .fan-card { width: min(58vw, 38vh); }   /* su tablet la foto (3:4) era più alta del palco e veniva tagliata */
+  .fan-card { --fan-w: min(58vw, 38vh); }   /* su tablet la foto (3:4) era più alta del palco e veniva tagliata */
   .fan-caption { min-width: 150px; }
   .diary-words { grid-template-columns: 1fr; }
   .diary-sign { grid-column: 1; }
@@ -975,7 +991,7 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .skills .title { font-size: var(--fs-num); }
   :root { --topbar-h: calc(56px + env(safe-area-inset-top)); }
   .topbar { padding: calc(8px + env(safe-area-inset-top)) var(--gutter) 8px; }
-  .lockup { width: 96px; }
+  .lockup { width: 150px; }
   .lang-toggle, .menu-btn { height: 38px; }
   .lang-toggle { padding: 3px; } .menu-btn { width: 38px; }
   .badge { width: 84px; height: 144px; bottom: 8px; }
@@ -1011,6 +1027,27 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
 @media (max-width: 860px), (max-height: 560px) { .footer-col a { justify-self: start; } }
 /* su tablet il palco delle foto saliva sopra la riga di testo che lo precede */
 @media (min-width: 600px) and (max-width: 860px) { .fan { margin-top: 18px; } }
+/* sotto i 360 px il logo compatto (150 px) non sta accanto a lingua e menu senza stringere i margini:
+   resta il monogramma nel suo cerchio */
+@media (max-width: 359px) {
+  .lockup { width: 44px; height: 44px; }
+  .lockup-svg { display: none; }
+  .topbar .lockup-mark { opacity: 1; scale: 1; pointer-events: auto; }
+}
+/* San Diego: la foto non supera mai l'altezza del palco meno 88 px. Così sopra restano almeno 32 px (la carta
+   al centro si solleva di 12 e si inclina quando corre) e sotto 56: i 40 che sfumano più 16 di ombra piena.
+   Prima la foto arrivava a filo del palco su tablet, portatili bassi e telefoni in orizzontale. */
+@supports (width: 1cqh) {
+  .fan-stage { container-type: size; }
+  .fan-card { width: min(var(--fan-w), (100cqh - 88px) * .75); }
+}
+/* dove la foto è la protagonista il palco cresce, invece di rimpicciolirla */
+@media (max-width: 599px) and (min-height: 561px) { .fan { height: max(60vh, 440px); } }
+@media (min-width: 600px) and (max-width: 860px) and (min-height: 561px) { .fan { height: 68vh; } }
+/* finestre basse (telefono in orizzontale, finestre schiacciate): il palco prende quasi tutta l'altezza,
+   altrimenti il vincolo qui sopra ridurrebbe la foto a un francobollo */
+@media (min-height: 501px) and (max-height: 560px) { .fan { height: max(60vh, 400px); } }
+@media (max-height: 500px) { .fan { height: 92vh; } }
 /* schermi bassi: voci del menu un po' più strette, così ci stanno anche i link in fondo */
 @media (max-height: 780px) { .menu-list a { min-height: 40px; } }
 

@@ -1,7 +1,7 @@
 /* ------------------------------------------------------------------
    Maske Racing.
    - una monoposto low-poly nella livrea della squadra (bianco, carbonio,
-     un solo rosso): entra in scena e gira su se stessa seguendo lo
+     un solo blu): entra in scena e gira su se stessa seguendo lo
      scroll, le ruote girano con la velocità dello scroll. Tutto è
      costruito a mano con poche centinaia di triangoli: nessun modello
      da scaricare.
@@ -10,7 +10,7 @@
    ------------------------------------------------------------------ */
 import * as THREE from '../vendor/three.module.min.js';
 
-const RED = 0xfb0216, WHITE = 0xf3f3f1, CARBON = 0x141416;
+const BLUE = 0x0d48ff, WHITE = 0xf3f3f1, CARBON = 0x141416;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const easeOut = (t) => 1 - Math.pow(1 - clamp01(t), 3);
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -37,7 +37,7 @@ function loft(sections) {
 
 function buildCar(logoTexture) {
   const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.62, metalness: 0.08, flatShading: true, side: THREE.DoubleSide, ...o });
-  const white = mat(WHITE), carbon = mat(CARBON, { roughness: 0.45, metalness: 0.35 }), red = mat(RED, { roughness: 0.5 });
+  const white = mat(WHITE), carbon = mat(CARBON, { roughness: 0.45, metalness: 0.35 }), blue = mat(BLUE, { roughness: 0.5 });
   const tyre = mat(0x0c0c0d, { roughness: 0.95, metalness: 0 }), rim = mat(0x2c2c30, { roughness: 0.4, metalness: 0.6 });
   const car = new THREE.Group();
   const add = (geo, m, x = 0, y = 0, z = 0, rz = 0) => { const mesh = new THREE.Mesh(geo, m); mesh.position.set(x, y, z); mesh.rotation.z = rz; car.add(mesh); return mesh; };
@@ -49,8 +49,8 @@ function buildCar(logoTexture) {
     car.add(mesh); return mesh;
   };
 
-  /* punta del muso rossa, poi scocca bianca fino al retrotreno */
-  add(loft([{ x: 2.86, w: 0.05, y0: 0.2, y1: 0.26 }, { x: 2.42, w: 0.105, y0: 0.19, y1: 0.335 }]), red);
+  /* punta del muso blu, poi scocca bianca fino al retrotreno */
+  add(loft([{ x: 2.86, w: 0.05, y0: 0.2, y1: 0.26 }, { x: 2.42, w: 0.105, y0: 0.19, y1: 0.335 }]), blue);
   add(loft([
     { x: 2.42, w: 0.105, y0: 0.19, y1: 0.335 }, { x: 1.6, w: 0.23, y0: 0.16, y1: 0.5 }, { x: 0.9, w: 0.34, y0: 0.13, y1: 0.6 },
     { x: 0.1, w: 0.4, y0: 0.12, y1: 0.64 }, { x: -0.28, w: 0.3, y0: 0.12, y1: 1.0, t: 0.42 }, { x: -1.2, w: 0.26, y0: 0.12, y1: 0.8, t: 0.34 },
@@ -58,11 +58,11 @@ function buildCar(logoTexture) {
   ]), white);
   /* abitacolo, casco, specchietti, presa d'aria */
   add(box(0.74, 0.1, 0.46), carbon, 0.42, 0.63, 0);
-  add(new THREE.IcosahedronGeometry(0.15, 1), red, 0.28, 0.72, 0);
+  add(new THREE.IcosahedronGeometry(0.15, 1), blue, 0.28, 0.72, 0);
   add(box(0.1, 0.05, 0.31), mat(0x111114, { roughness: 0.2, metalness: 0.5 }), 0.4, 0.73, 0);
   for (const s of [-1, 1]) { add(box(0.05, 0.07, 0.14), carbon, 0.72, 0.66, s * 0.5); rod([0.72, 0.62, s * 0.34], [0.72, 0.66, s * 0.46], 0.012); }
   add(box(0.06, 0.2, 0.3), carbon, -0.1, 0.86, 0);
-  add(box(0.22, 0.05, 0.07), red, -0.3, 1.03, 0);
+  add(box(0.22, 0.05, 0.07), blue, -0.3, 1.03, 0);
   /* halo */
   const halo = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.032, 6, 14, Math.PI), carbon);
   halo.rotation.set(Math.PI / 2, 0, -Math.PI / 2); halo.position.set(0.3, 0.8, 0); car.add(halo);
@@ -70,7 +70,7 @@ function buildCar(logoTexture) {
   /* pance e fondo */
   for (const s of [-1, 1]) {
     add(loft([{ x: 0.78, w: 0.2, y0: 0.14, y1: 0.52, zc: s * 0.62 }, { x: 0.2, w: 0.26, y0: 0.12, y1: 0.56, zc: s * 0.64 }, { x: -0.8, w: 0.22, y0: 0.12, y1: 0.46, zc: s * 0.56 }, { x: -1.72, w: 0.1, y0: 0.12, y1: 0.3, zc: s * 0.34 }]), carbon);
-    add(box(0.04, 0.3, 0.36), red, 0.8, 0.33, s * 0.62);
+    add(box(0.04, 0.3, 0.36), blue, 0.8, 0.33, s * 0.62);
   }
   add(box(3.7, 0.05, 1.5), carbon, -0.4, 0.09, 0);
   add(box(0.5, 0.05, 1.1), carbon, -2.42, 0.16, 0, -0.3);
@@ -78,16 +78,16 @@ function buildCar(logoTexture) {
   add(box(0.46, 0.035, 1.86), carbon, 2.6, 0.12, 0);
   add(box(0.26, 0.03, 1.84), white, 2.44, 0.19, 0, 0.22);
   add(box(0.2, 0.03, 1.84), white, 2.3, 0.265, 0, 0.42);
-  for (const s of [-1, 1]) { add(box(0.56, 0.25, 0.035), red, 2.5, 0.215, s * 0.935); add(box(0.24, 0.1, 0.03), carbon, 2.5, 0.2, s * 0.09); }
+  for (const s of [-1, 1]) { add(box(0.56, 0.25, 0.035), blue, 2.5, 0.215, s * 0.935); add(box(0.24, 0.1, 0.03), carbon, 2.5, 0.2, s * 0.09); }
   /* ala posteriore: paratie bianche con il logo */
   add(box(0.44, 0.04, 1.1), carbon, -2.52, 0.99, 0, -0.14);
-  add(box(0.26, 0.035, 1.1), red, -2.7, 1.1, 0, -0.38);
+  add(box(0.26, 0.035, 1.1), blue, -2.7, 1.1, 0, -0.38);
   add(box(0.3, 0.03, 0.9), carbon, -2.5, 0.5, 0, -0.1);
   add(box(0.3, 0.56, 0.05), carbon, -2.36, 0.72, 0);
   for (const s of [-1, 1]) {
     add(box(0.66, 0.6, 0.035), white, -2.56, 0.87, s * 0.565);
     if (logoTexture) {
-      const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56 * 329 / 760), new THREE.MeshBasicMaterial({ map: logoTexture, transparent: true, toneMapped: false }));
+      const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.56 * 1010 / 2401), new THREE.MeshBasicMaterial({ map: logoTexture, transparent: true, toneMapped: false }));
       logo.position.set(-2.56, 0.89, s * 0.585); if (s < 0) logo.rotation.y = Math.PI; car.add(logo);
     }
   }
@@ -97,8 +97,8 @@ function buildCar(logoTexture) {
     const g = new THREE.Group(), side = Math.sign(z);
     const t = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 18), tyre); t.rotation.x = Math.PI / 2; g.add(t);
     const rm = new THREE.Mesh(new THREE.CylinderGeometry(r * 0.6, r * 0.6, w + 0.02, 10), rim); rm.rotation.x = Math.PI / 2; g.add(rm);
-    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, 0.014, 5, 22), red); band.position.z = side * (w / 2 + 0.002); g.add(band);
-    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 6), red); nut.rotation.x = Math.PI / 2; nut.position.z = side * (w / 2 + 0.02); g.add(nut);
+    const band = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, 0.014, 5, 22), blue); band.position.z = side * (w / 2 + 0.002); g.add(band);
+    const nut = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.04, 6), blue); nut.rotation.x = Math.PI / 2; nut.position.z = side * (w / 2 + 0.02); g.add(nut);
     for (let k = 0; k < 5; k++) { const sp = new THREE.Mesh(box(r * 0.56, 0.035, 0.02), white); sp.rotation.z = (k / 5) * Math.PI * 2; sp.position.set(Math.cos(sp.rotation.z) * r * 0.3, Math.sin(sp.rotation.z) * r * 0.3, side * (w / 2 + 0.012)); g.add(sp); }
     g.position.set(x, r, z); car.add(g); wheels.push(g);
     const inner = z - side * (w / 2);
@@ -135,15 +135,15 @@ export function createRacing({ section, canvas, reduced = false }) {
     scene.add(new THREE.HemisphereLight(0xffffff, 0x18181c, 1.15));
     const key = new THREE.DirectionalLight(0xffffff, 2.3); key.position.set(4, 7, 6); scene.add(key);
     const back = new THREE.DirectionalLight(0xffffff, 0.9); back.position.set(-6, 3, -5); scene.add(back);
-    const glow = new THREE.PointLight(RED, 26, 11); glow.position.set(-2.6, 1.1, -2.4); scene.add(glow);
+    const glow = new THREE.PointLight(BLUE, 26, 11); glow.position.set(-2.6, 1.1, -2.4); scene.add(glow);
 
     const logoTex = new THREE.TextureLoader().load('assets/maske-logo.webp'); logoTex.colorSpace = THREE.SRGBColorSpace; logoTex.anisotropy = 4;
     rig = new THREE.Group(); scene.add(rig);
     ({ car, wheels } = buildCar(logoTex)); rig.add(car);
-    /* il pavimento: un alone chiaro sotto la macchina e una scia rossa dietro */
+    /* il pavimento: un alone chiaro sotto la macchina e una scia blu dietro */
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(11, 5.4), new THREE.MeshBasicMaterial({ map: glowTexture('rgba(255,255,255,.2)', 'rgba(255,255,255,0)'), transparent: true, depthWrite: false }));
     floor.rotation.x = -Math.PI / 2; floor.position.y = 0.004; rig.add(floor);
-    const trail = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.2), new THREE.MeshBasicMaterial({ map: glowTexture('rgba(251,2,22,.5)', 'rgba(251,2,22,0)'), transparent: true, depthWrite: false }));
+    const trail = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.2), new THREE.MeshBasicMaterial({ map: glowTexture('rgba(13,72,255,.5)', 'rgba(13,72,255,0)'), transparent: true, depthWrite: false }));
     trail.rotation.x = -Math.PI / 2; trail.position.set(-4.4, 0.006, 0); rig.add(trail);
     /* linee di velocità sull'asfalto */
     const streakMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.16, depthWrite: false });

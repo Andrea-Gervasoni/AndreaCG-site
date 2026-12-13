@@ -1,36 +1,10 @@
 /* ------------------------------------------------------------------
-   Identità: il lockup del nome e la firma che si scrive.
-   - fitLockup: "ANDREA" (serif) e "GERVASONI" (sans) vengono misurati e
-     ridimensionati finché le due righe hanno esattamente la stessa
-     larghezza, come nel lockup SVG di Lando.
+   Identità: la firma che si scrive.
    - createSignature: clona i tratti della firma dentro un <svg> e li
      scrive in sequenza con una penna, a velocità reale.
+   (Il nome in alto non passa più da qui: è il logo compatto del marchio,
+   un tracciato in index.html — <symbol id="ag-lockup">.)
    ------------------------------------------------------------------ */
-
-export async function fitLockup(svg, { width = 150 } = {}) {
-  const first = svg.querySelector('[data-lockup-first]');
-  const last = svg.querySelector('[data-lockup-last]');
-  if (!first || !last) return;
-  await document.fonts.ready;
-  const measure = (text, font, stretch) => {
-    const c = document.createElement('canvas').getContext('2d');
-    c.font = font; try { c.fontStretch = stretch; } catch (_) {}
-    return c.measureText(text).width;
-  };
-  const w1 = measure(first.textContent, '400 100px "Instrument Serif", Georgia, serif', 'normal');
-  const w2 = measure(last.textContent, '850 100px "Mona Sans", Arial, sans-serif', 'expanded');
-  if (!w1 || !w2) return;
-  const s1 = (width / w1) * 100, s2 = (width / w2) * 100;
-  /* altezze delle maiuscole: serif ≈ .70em, sans ≈ .72em */
-  const cap1 = s1 * 0.70, cap2 = s2 * 0.72, gap = Math.max(2, s2 * 0.12);
-  first.setAttribute('font-size', s1.toFixed(2)); first.setAttribute('y', cap1.toFixed(2));
-  last.setAttribute('font-size', s2.toFixed(2)); last.setAttribute('y', (cap1 + gap + cap2).toFixed(2));
-  for (const t of [first, last]) { t.setAttribute('textLength', width); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
-  const h = cap1 + gap + cap2;
-  svg.setAttribute('viewBox', `0 0 ${width} ${h.toFixed(2)}`);
-  svg.style.aspectRatio = `${width} / ${h.toFixed(2)}`;
-  svg.classList.add('is-ready');
-}
 
 /* Unisce i tratti della firma in un'unica linea continua (raccordi morbidi dove la penna si sollevava),
    la disegna in rilievo (estrusione scura sotto, luce sopra) e la scrive con una penna a velocità costante. */

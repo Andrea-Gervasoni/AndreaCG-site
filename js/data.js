@@ -308,7 +308,7 @@ export const TEXT = {
     'mr.t14': 'Parametri ed elenchi: si cambiano qui, una volta sola.',
     'mr.fin.goal': 'Quest’anno si vince.',
     'mr.id.label': 'Identità visiva',
-    'mr.id.title': 'Un marchio. Un angolo. Un rosso.',
+    'mr.id.title': 'Un marchio. Un angolo. Un blu.',
     'mr.id.d': 'Non era il mio compito, ma l’identità non mi convinceva. L’ho studiata a fondo e ridisegnata da capo: logo, colori, caratteri e regole d’uso.',
     'mr.id.angle': 'l’unica diagonale dell’identità',
 
@@ -588,7 +588,7 @@ export const TEXT = {
     'mr.t14': 'Parameters and lists: changed here, once.',
     'mr.fin.goal': 'This year we win.',
     'mr.id.label': 'Visual identity',
-    'mr.id.title': 'One mark. One angle. One red.',
+    'mr.id.title': 'One mark. One angle. One blue.',
     'mr.id.d': 'It wasn’t my job, but I wasn’t convinced by the identity. I studied it in depth and redesigned it from scratch: logo, colours, type and usage rules.',
     'mr.id.angle': 'the only diagonal in the identity',
 

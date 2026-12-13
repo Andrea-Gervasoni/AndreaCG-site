@@ -203,7 +203,9 @@ export function createFlight({ canvas, section, cards, progressBar }) {
         card.style.transform = `translate(-50%, ${(1 - vis) * 30}px) scale(${0.96 + 0.04 * vis})`;
         ax = st.w / 2; ay = st.h - st.h * 0.12 - card.offsetHeight;
       } else {
-        const cx = st.w - card.offsetWidth - Math.max(24, st.w * 0.045), cy = Math.max(st.h * 0.42, st.h * 0.5 - card.offsetHeight * 0.3);
+        const cx = st.w - card.offsetWidth - Math.max(24, st.w * 0.045), cy0 = Math.max(st.h * 0.42, st.h * 0.5 - card.offsetHeight * 0.3);
+        /* su finestre basse la scheda più alta uscirebbe dal fondo del riquadro (che ritaglia): resta dentro, con 20 px d'aria */
+        const cy = Math.max(0, Math.min(cy0, st.h - card.offsetHeight - 20));
         card.style.transform = `translate(${cx}px, ${cy + (1 - vis) * 28}px) scale(${0.94 + 0.06 * vis})`;
         ax = cx; ay = cy + card.offsetHeight * 0.5;
       }

@@ -115,9 +115,9 @@
 /* --- questo sito --- */
 
 /* ================= MASKE RACING ================= */
-/* la sezione veste la livrea della squadra: carbonio, bianco, un solo rosso */
+/* la sezione veste la livrea della squadra: carbonio, bianco, un solo blu */
 .section.racing {
-  --accent: #fb0216; --accent-deep: #fb0216; --accent-text: #ff3140; --accent-soft: #ff8c95; --accent-glow: rgba(251, 2, 22, .4);
+  --accent: #0d48ff; --accent-deep: #0d48ff; --accent-text: #5c85ff; --accent-soft: #a9bfff; --accent-glow: rgba(13, 72, 255, .4);
   --fg: #fff; --fg-muted: rgba(255, 255, 255, .64); --fg-faint: rgba(255, 255, 255, .34); --line: rgba(255, 255, 255, .14);
   --glass-bg: rgba(30, 30, 32, .5); --glass-line: rgba(255, 255, 255, .2);
   margin-inline: 8px; border-radius: var(--r-panel); corner-shape: var(--corner); overflow: hidden; background: var(--ink); color: #fff; isolation: isolate;
@@ -169,31 +169,31 @@
 .sheet-tab::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .sheet-tab[data-g="team"]::before { background: #fff; }
 .sheet-tab.is-on { background: #fff; color: #0a0a0a; }
-.sheet-tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.sheet-tab:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
 @media (hover: hover) { .sheet-tab:not(.is-on):hover { border-color: var(--line); color: #fff; } }
 
 .mr-win { font-family: var(--serif); font-style: italic; font-size: var(--fs-num); line-height: 1; color: var(--accent-text); }
 
 /* identità: i due loghi, l'angolo, i tre colori */
 .mr-logos { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-.mr-logos figure { display: grid; place-items: center; aspect-ratio: 16 / 11; padding: 12% 14%; border-radius: var(--r-s); corner-shape: var(--corner); border: 1px solid var(--line); }
+.mr-logos figure { display: grid; place-items: center; aspect-ratio: 16 / 11; padding: 12% 11%; border-radius: var(--r-s); corner-shape: var(--corner); border: 1px solid var(--line); }
 .mr-logos .on-white { background: #fff; border-color: #fff; }
 .mr-logos .on-black { background: #0a0a0a; }
 .mr-logos img { width: 100%; height: auto; }
 .mr-specs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mr-angle { display: flex; align-items: center; gap: 16px; }
 .mr-angle svg { flex: 0 0 auto; width: 104px; height: auto; fill: none; stroke: var(--fg-faint); stroke-width: 2; stroke-linecap: round; }
-.mr-angle svg .is-red { stroke: var(--accent); stroke-width: 5; stroke-dasharray: 114; stroke-dashoffset: 114; transition: stroke-dashoffset 1.2s .3s var(--ease-out); }
-.mr-id.is-in .mr-angle svg .is-red { stroke-dashoffset: 0; }
+.mr-angle svg .is-accent { stroke: var(--accent); stroke-width: 5; stroke-dasharray: 114; stroke-dashoffset: 114; transition: stroke-dashoffset 1.2s .3s var(--ease-out); }
+.mr-id.is-in .mr-angle svg .is-accent { stroke-dashoffset: 0; }
 .mr-angle p { display: grid; gap: 4px; }
 .mr-angle b { font-weight: 850; font-stretch: 112%; font-size: var(--fs-num); line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .mr-angle span { font-size: var(--fs-small); color: var(--fg-muted); }
 .mr-swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.mr-swatches::before { content: ""; grid-column: 1 / -1; height: 10px; border-radius: 5px; border: 1px solid var(--line); background: linear-gradient(90deg, #0a0a0a 0 60%, #fff 60% 90%, #fb0216 90%); }
+.mr-swatches::before { content: ""; grid-column: 1 / -1; height: 10px; border-radius: 5px; border: 1px solid var(--line); background: linear-gradient(90deg, #0a0a0a 0 60%, #fff 60% 90%, #0d48ff 90%); }
 .mr-swatches li { display: grid; gap: 3px; padding: 12px; border-radius: var(--r-xs); corner-shape: var(--corner); border: 1px solid var(--line); }
 .mr-swatches b { font-size: var(--fs-label); font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
 .mr-swatches span { font-size: var(--fs-label); font-weight: 700; letter-spacing: .08em; font-variant-numeric: tabular-nums; opacity: .72; }
-.sw-carbon { background: #0a0a0a; } .sw-white { background: #fff; color: #0a0a0a; border-color: #fff; } .sw-red { background: #fb0216; border-color: #fb0216; }
+.sw-carbon { background: #0a0a0a; } .sw-white { background: #fff; color: #0a0a0a; border-color: #fff; } .sw-blue { background: #0d48ff; border-color: #0d48ff; } .sw-blue span { opacity: 1; }
 
 /* ================= RITOCCHI TRASVERSALI ================= */
 /* Il nome in alto: in apertura è la scritta intera; da lì in giù, dove passerebbe sopra
@@ -206,11 +206,18 @@
   translate: 0 -50%; scale: .7; opacity: 0; pointer-events: none;
   transition: opacity .4s var(--ease-out), scale .6s var(--ease-out), transform .5s var(--ease-out), box-shadow .5s, background .4s;
 }
-.lockup-mark svg { width: 100%; height: 100%; overflow: visible; }
-.lockup-mark text { fill: currentColor; }
+/* il monogramma occupa il 60% del cerchio: circa 27,6 px di larghezza (la guida misura in larghezza e fissa
+   il minimo a 24). Tra il segno e il bordo resta più di un quarto della sua altezza anche sulle punte in
+   diagonale (lo spazio di rispetto). Lo spostamento di mezzo pixel è una correzione ottica: la G pesa a
+   destra. Il colore segue il tema (currentColor) */
+.lockup-mark svg { width: 60%; height: auto; fill: currentColor; translate: -.7px -.45px; overflow: visible; }
 .topbar[data-on-dark="true"] .lockup-mark { --glass-bg: rgba(30, 34, 46, .62); }
 .topbar.is-over .lockup-svg { opacity: 0; translate: 0 -8px; filter: blur(5px); }
 .topbar.is-over .lockup-mark { opacity: 1; scale: 1; pointer-events: auto; }
+/* da tastiera il fuoco cerchia il pulsante tondo, non il riquadro della scritta ormai nascosta; il colore è
+   quello di tutti gli altri anelli (--accent-text), che sulla carta chiara supera il 3:1 */
+.topbar.is-over .lockup:focus-visible { outline: none; }
+.topbar.is-over .lockup:focus-visible .lockup-mark { outline: 2px solid var(--accent-text); outline-offset: 4px; }
 /* il monogramma non si ritira scendendo: resta il modo per tornare in cima */
 .topbar.is-compact .lockup { opacity: 1; translate: none; filter: none; pointer-events: auto; }
 /* Un solo ingresso per tutti i titoli: le lettere salgono da sotto la riga, a cascata. */
@@ -241,7 +248,6 @@
   .racing-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px), (max-height: 560px) {
-  .lockup-mark { left: 50%; translate: -50% -50%; }
   .experience { height: 280vh; }
   .education { height: 290vh; }
   .section.skills { height: 330svh; }
@@ -281,6 +287,11 @@
   .sheet-tab { min-height: 38px; padding-inline: 11px; }
   .mr-specs { gap: 14px; }
 }
+/* il manuale Maske chiede almeno 120 px per il logo completo: sui telefoni i due campioni vanno uno sotto l'altro */
+@media (max-width: 520px) {
+  .mr-logos { grid-template-columns: minmax(0, 1fr); }
+  .mr-logos figure { aspect-ratio: 16 / 7; padding: 7% 22%; }
+}
 @media (max-width: 420px) {
   .tk-rate { grid-template-columns: minmax(0, 1fr); }
   .tk-dots { max-width: 260px; }
@@ -293,9 +304,9 @@
   .tk-dots i.is-lit { background: var(--accent); animation: none !important; }
   .tk-dots i.is-part { background: conic-gradient(var(--accent) 0 30%, rgba(22, 25, 35, .16) 0); }
   .tk-phases { --fill: 46.5%; }
-  .tk-phases::after, .mr-angle svg .is-red, .sheet-rows i { transition: none; }
+  .tk-phases::after, .mr-angle svg .is-accent, .sheet-rows i { transition: none; }
   .tk-bar i { transition: none; scale: 1; }
-  .mr-angle svg .is-red { stroke-dashoffset: 0; }
+  .mr-angle svg .is-accent { stroke-dashoffset: 0; }
   .tk-status i, .racing-hint i, .tk-phases .is-now i { animation: none !important; }
   .sheet-view.is-swap .sheet-name, .sheet-view.is-swap .sheet-desc { animation: none; }
 }

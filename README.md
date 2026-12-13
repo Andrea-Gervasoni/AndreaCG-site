@@ -20,7 +20,7 @@ js/data.js          tutti i testi IT/EN, link, foto (unica fonte di verità dei 
 js/i18n.js          cambio lingua (memorizzato), ?lang=it|en forza la lingua
 js/field.js         sfondo: linee di livello + regione colorata che segue il cursore (WebGL)
 js/avatar.js        Andrea 3D procedurale (Three.js): testa scolpita, capelli a nastri, saluto
-js/brand.js         lockup del nome a larghezza bilanciata e firma che si scrive
+js/brand.js         firma che si scrive (il nome in alto è il logo del marchio, in index.html)
 js/scroll.js        regia dello scroll: chiusura della hero, tema chiaro/scuro, topbar, parallasse
 js/flight.js        sezione Esperienze: aeroplanino di carta, rotta, tappe che si accendono, schede
 js/carousel.js      sezione San Diego: carosello a ventaglio (drag, frecce, tastiera, autoplay)
@@ -69,6 +69,9 @@ voce `.edu-item` in più, un volume in più in `js/education.js`, le chiavi `edN
 
 ## Note
 
-- Palette: carta `#f3f1ea`, inchiostro `#161923`, accento `#ff6a2b`. Font: Mona Sans + Instrument Serif (Google Fonts).
+- Palette: carta `#f3f1ea` (Avorio), inchiostro `#161923` (Antracite), accento `#ff6a2b` (Arancione). Sono questi i valori di riferimento: quelli del pacchetto del marchio (`#F7F4EC`, `#181922`, `#FF6B29`) sono stime prese dalle schermate del sito e restano solo dentro le icone. Font: Mona Sans + Instrument Serif (Google Fonts).
+- Marchio: in fondo a `index.html` ci sono due `<symbol>` (un solo tracciato ciascuno, colore `currentColor`): `ag-lockup` è il logo compatto (monogramma + nome su due righe) che apre la pagina in alto a sinistra, `ag-mark` è il monogramma che lo sostituisce, dentro il cerchio di vetro, appena si scorre. Larghezze del logo: 232 px su computer, 150–180 px su telefono e tablet (150 è il minimo della guida); sotto i 360 px di schermo resta solo il monogramma. Lo stesso monogramma, arancione, è sul dorso del portatile 3D della sezione Scritti (`js/medium.js` legge il tracciato da `ag-mark`). La firma a mano resta il gesto personale (avvio, hero, menu, diario, footer).
+- Icone (`assets/`): `favicon.svg`, `favicon.ico` (16/32/48), `apple-touch-icon.png` (180), `icon-192.png`, `icon-512.png` (anche maskable), `og.jpg` (1200×630). Percorsi sempre relativi: il sito vive sotto `/AndreaCG-site/`. Se cambia `og.jpg`, alzare `?v=` in `og:image`.
+- Maske Racing: identità 26-27 (Carbon `#0A0A0A`, White, Blue `#0D48FF`, diagonale 37,5°). Il logo completo non scende mai sotto 120 px.
 - `prefers-reduced-motion`: niente marquee, titoli senza animazione, scroll senza smoothing; il 3D resta (è guidato dall'utente).
 - Nessuna dipendenza esterna a runtime oltre ai font; le librerie sono in `vendor/`.

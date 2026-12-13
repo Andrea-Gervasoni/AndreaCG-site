@@ -30,6 +30,25 @@ test('script, fogli di stile e asset locali esistono', () => {
   for (const f of ['vendor/three.module.min.js', 'vendor/gsap.min.js', 'vendor/ScrollTrigger.min.js', 'vendor/lenis.min.js']) assert.ok(existsSync(new URL(f, root)), f);
 });
 
+test('icone e anteprima: i file dichiarati esistono e il monogramma è un solo tracciato', () => {
+  const manifest = JSON.parse(readFileSync(new URL('manifest.webmanifest', root), 'utf8'));
+  for (const icon of manifest.icons) assert.ok(existsSync(new URL(icon.src, root)), `manca ${icon.src}`);
+  assert.ok(manifest.icons.some((i) => i.sizes === '192x192') && manifest.icons.some((i) => i.purpose === 'maskable'));
+  const og = html.match(/property="og:image" content="https:\/\/[^"]+\/AndreaCG-site\/([^"?]+)/);
+  assert.ok(og && existsSync(new URL(og[1], root)), 'manca il file di og:image');
+  for (const f of ['assets/favicon.ico', 'assets/favicon.svg', 'assets/apple-touch-icon.png']) assert.ok(html.includes(`href="${f}"`), f);
+  const mark = html.match(/<symbol id="ag-mark"[^>]*>([\s\S]*?)<\/symbol>/);
+  assert.ok(mark && (mark[1].match(/<path /g) || []).length === 1);
+  assert.ok(html.includes('<use href="#ag-mark"/>'));
+  /* il nome in alto è il logo compatto del marchio: un solo tracciato, niente testo composto con i font del sito */
+  const lockup = html.match(/<symbol id="ag-lockup" viewBox="0 0 1266\.739 258">([\s\S]*?)<\/symbol>/);
+  assert.ok(lockup, 'manca il simbolo del logo compatto');
+  assert.equal((lockup[1].match(/<path /g) || []).length, 1);
+  assert.ok(!/fill=/.test(lockup[1]), 'il logo deve prendere il colore dal tema');
+  assert.ok(html.includes('<svg class="lockup-svg" viewBox="0 0 1266.739 258" aria-hidden="true"><use href="#ag-lockup"/></svg>'));
+  assert.ok(!/data-lockup|lockup-first|lockup-last/.test(html), 'resta la vecchia scritta');
+});
+
 test('la firma ha i suoi tratti e ogni tratto conosce la propria lunghezza', () => {
   const paths = [...html.matchAll(/<path class="sig-path"[^>]*data-len="(\d+)"/g)];
   assert.equal(paths.length, 6);
@@ -38,6 +57,11 @@ test('la firma ha i suoi tratti e ogni tratto conosce la propria lunghezza', () 
 
 test('le cinque tappe del volo hanno una scheda ciascuna', () => {
   assert.equal((html.match(/data-stop="\d"/g) || []).length, 5);
+});
+
+test('volo: la scheda della tappa resta dentro il riquadro anche su finestre basse', () => {
+  const js = readFileSync(new URL('js/flight.js', root), 'utf8');
+  assert.match(js, /Math\.min\(cy0, st\.h - card\.offsetHeight - \d+\)/, 'la scheda non è più trattenuta sopra il fondo del riquadro');
 });
 
 test('i moduli JavaScript hanno una sintassi valida', async () => {
@@ -59,7 +83,27 @@ test('le sezioni nuove: quattro fasi del focus, quattordici pagine del foglio, t
   assert.equal((html.match(/data-i18n="tk\.ph\d\.n"/g) || []).length, 4);
   assert.equal((html.match(/class="sheet-tab"/g) || []).length, 14);
   assert.equal((html.match(/href="https:\/\/medium\.com\/@gervandre09\/[^"]+"/g) || []).length, 3);
-  for (const f of ['assets/maske-logo.webp', 'assets/maske-logo-light.webp', 'css/sections.css']) assert.ok(existsSync(new URL(f, root)), f);
+  for (const f of ['assets/maske-logo.svg', 'assets/maske-logo-light.svg', 'assets/maske-logo.webp', 'css/sections.css']) assert.ok(existsSync(new URL(f, root)), f);
+});
+
+test('San Diego: il palco sfuma in basso e la foto si misura sull’altezza del palco', () => {
+  /* senza queste due regole le ombre delle foto vengono troncate dal bordo del palco (fascia grigia) */
+  const css = readFileSync(new URL('css/style.css', root), 'utf8');
+  const stage = (css.match(/\.fan-stage \{[^}]*\}/g) || []).join('\n');
+  assert.match(stage, /overflow: hidden/);
+  assert.match(stage, /[^-]mask-image: linear-gradient\(to bottom, #000 calc\(100% - var\(--fan-fade\)\), transparent\)/);
+  assert.match(stage, /-webkit-mask-image: linear-gradient\(to bottom/);
+  const fit = css.match(/@supports \(width: 1cqh\) \{\s*\.fan-stage \{ container-type: size; \}\s*\.fan-card \{ width: min\(var\(--fan-w\), \(100cqh - (\d+)px\) \* \.75\); \}\s*\}/);
+  assert.ok(fit, 'manca la regola che misura la foto sul palco');
+  const fade = +stage.match(/--fan-fade: (\d+)px/)[1];
+  /* sotto la foto resta metà dell’aria più i 12 px di sollevamento: deve superare il tratto che sfuma */
+  assert.ok(fit[1] / 2 + 12 > fade, 'la foto entrerebbe nel tratto che sfuma');
+  /* sopra resta l’altra metà meno il sollevamento: deve bastare all’inclinazione della carta in corsa */
+  assert.ok(fit[1] / 2 - 12 >= 24, 'sopra la foto non resta spazio');
+  assert.match(css, /\.fan-card \{\s*--fan-w: clamp\(/, 'manca la larghezza di base della foto');
+  /* finestre basse: il palco deve prendersi l’altezza, altrimenti la foto si riduce a un francobollo */
+  assert.match(css, /@media \(min-height: 501px\) and \(max-height: 560px\)\s*\{\s*\.fan\s*\{\s*height: max\(60vh, 400px\)/, 'manca il palco per le finestre basse');
+  assert.match(css, /@media \(max-height: 500px\)\s*\{\s*\.fan\s*\{\s*height: 92vh/, 'manca il palco per i telefoni in orizzontale');
 });
 
 test('nessun riferimento ai file della vecchia versione', () => {

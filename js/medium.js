@@ -243,9 +243,17 @@ export function createMedium({ section, canvas, ScrollTrigger, reduced }) {
   const screen = createScreen();
   const panel = new THREE.Mesh(new THREE.PlaneGeometry(2.96, 1.85), new THREE.MeshBasicMaterial({ map: screen.tex, toneMapped: false }));
   panel.position.set(0, 1.11, 0.032); hinge.add(panel);
-  /* sul dorso del coperchio il monogramma: una "A" arancione a faccette */
-  const logo = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.02, 6), flat(ACCENT, { emissive: ACCENT, emissiveIntensity: .25 }));
-  logo.rotation.x = Math.PI / 2; logo.position.set(0, 1.09, -0.1); hinge.add(logo);
+  /* sul dorso del coperchio il monogramma AG del marchio, arancione: il tracciato è quello di <symbol id="ag-mark">
+     in index.html (una sola fonte), disegnato su una tela e steso su un piano a filo del dorso. È girato in modo
+     da leggersi dritto a portatile chiuso, che è l'unico momento in cui il dorso si vede. */
+  const markD = document.querySelector('#ag-mark path')?.getAttribute('d');
+  if (markD) {
+    const mk = document.createElement('canvas'); mk.width = 580; mk.height = 470;
+    const mg = mk.getContext('2d'); mg.scale(2, 2); mg.fillStyle = '#ff6a2b'; mg.fill(new Path2D(markD));
+    const markTex = new THREE.CanvasTexture(mk); markTex.colorSpace = THREE.SRGBColorSpace; markTex.anisotropy = 8;
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(0.58, 0.58 * 235 / 290), new THREE.MeshBasicMaterial({ map: markTex, transparent: true, depthWrite: false, toneMapped: false }));
+    logo.rotation.set(0, Math.PI, Math.PI); logo.position.set(0, 1.09, -0.099); hinge.add(logo);
+  }
   /* ombra morbida sotto */
   const sh = document.createElement('canvas'); sh.width = sh.height = 128;
   const sg = sh.getContext('2d'), grad = sg.createRadialGradient(64, 64, 4, 64, 64, 62);
