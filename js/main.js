@@ -44,28 +44,54 @@ const lenis = new Lenis({ lerp: 0.085, smoothWheel: !reduced, wheelMultiplier: 0
 lenis.on('scroll', ScrollTrigger.update);
 gsap.ticker.add((time) => lenis.raf(time * 1000));
 gsap.ticker.lagSmoothing(0);
-/* Bloccare lo scroll per un menu/scheda aperti: fermare Lenis e mettere overflow:hidden
-   sul body non basta su iOS Safari, che continua a far scorrere la pagina sotto lo
-   sfondo del pannello (il "click-through" dello scroll che si vedeva nelle schede
-   progetto). Il modo che funziona ovunque: bloccare il body con position:fixed nel
-   punto esatto in cui si trovava, e restituirglielo allo sblocco. */
-let lockedAt = 0, lockCount = 0;
+/* Blocco dello scroll per menu e scheda progetto, SENZA spostare la pagina.
+   Prima il body diventava position:fixed con top:-scrollY: window.scrollY e Lenis tornavano a 0,
+   la pagina "misurava" un solo schermo e tutto ciò che dipende dallo scroll (topbar, sezioni
+   pin/sticky, ScrollTrigger, observer) ricalcolava come in cima, poi di nuovo alla chiusura.
+   Ora la pagina non si tocca: scrollY, scrollHeight e layout restano identici.
+   - html.is-scroll-locked: overflow:hidden sul viewport (scrollbar-gutter:stable tiene il posto
+     della barra) → blocca rotella, tastiera (Spazio, PagSu/Giù, frecce, Home/Fine) e trascinamento.
+   - lenis.stop(): Lenis non muove più nulla e annulla (preventDefault) rotella/touch fuori dai
+     contenitori [data-lenis-prevent] (menu-panel, pdialog-scroll), che scorrono nativamente.
+   - guardia touchmove non passiva: iOS Safari (specie < 16) ignora overflow:hidden su html/body, e
+     un gesto dentro un contenitore [data-lenis-prevent] che non scorre (o è a fine corsa) farebbe
+     scorrere la pagina sotto. La guardia lascia passare solo i gesti che un contenitore scorrevole
+     lì sotto può davvero eseguire in quella direzione. */
+let lockCount = 0;
+const SCROLLABLE = /(auto|scroll|overlay)/;
+let touchY = 0, touchChain = [];
+function scrollChain(node) {
+  const chain = [];
+  for (let el = node; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+    if (el.nodeType === 1 && SCROLLABLE.test(getComputedStyle(el).overflowY) && el.scrollHeight > el.clientHeight + 1) chain.push(el);
+  }
+  return chain;
+}
+function onLockTouchStart(e) {
+  touchY = e.touches[0].clientY;
+  touchChain = e.touches.length === 1 ? scrollChain(e.target) : [];
+}
+function onLockTouchMove(e) {
+  if (e.touches.length > 1) return;                  /* pizzico (zoom): non si tocca */
+  const y = e.touches[0].clientY, dy = y - touchY; touchY = y;
+  if (!e.cancelable || dy === 0) return;
+  /* dito in giù (dy>0) = il contenuto sale: serve scrollTop>0; dito in su: serve spazio sotto */
+  const can = touchChain.some((el) => (dy > 0 ? el.scrollTop > 0 : el.scrollTop < el.scrollHeight - el.clientHeight - 1));
+  if (!can) e.preventDefault();
+}
 function lockScroll() {
   if (lockCount++ > 0) return;
-  lockedAt = window.scrollY || document.documentElement.scrollTop;
-  document.body.style.top = `-${lockedAt}px`;
-  document.body.classList.add('is-locked');
+  document.documentElement.classList.add('is-scroll-locked');
+  document.addEventListener('touchstart', onLockTouchStart, { passive: true });
+  document.addEventListener('touchmove', onLockTouchMove, { passive: false });
   lenis.stop();
 }
 function unlockScroll() {
-  if (--lockCount > 0) return;
-  document.body.classList.remove('is-locked');
-  document.body.style.top = '';
-  window.scrollTo(0, lockedAt);
-  /* col body bloccato la pagina "misura" un solo schermo e Lenis aggiorna le sue
-     dimensioni con 250 ms di ritardo: una voce del menu toccata subito dopo trovava
-     fine pagina = 0 e riportava in cima invece che alla sezione. Si rimisura subito. */
-  lenis.resize();
+  if (lockCount === 0 || --lockCount > 0) return;
+  document.documentElement.classList.remove('is-scroll-locked');
+  document.removeEventListener('touchstart', onLockTouchStart);
+  document.removeEventListener('touchmove', onLockTouchMove);
+  touchChain = [];
   lenis.start();
 }
 function scrollToTarget(hash, { immediate = false } = {}) {
@@ -76,7 +102,11 @@ function scrollToTarget(hash, { immediate = false } = {}) {
 }
 document.addEventListener('click', (e) => {
   const a = e.target.closest('a[href^="#"]'); if (!a || a.hasAttribute('data-menu-link')) return;
-  e.preventDefault(); scrollToTarget(a.getAttribute('href'));
+  e.preventDefault();
+  /* a menu aperto lo scroll è fermo: il nome in alto, che resta sopra il pannello, prima lo chiude */
+  if (menu.isOpen?.()) { menu.go(a.getAttribute('href')); return; }
+  menu.cancelNav?.();   /* una voce del menu appena scelta non deve portare altrove un attimo dopo */
+  scrollToTarget(a.getAttribute('href'));
   const meta = a.getAttribute('href').length > 1 ? document.getElementById(a.getAttribute('href').slice(1)) : null;
   if (meta) { if (!meta.hasAttribute('tabindex')) meta.setAttribute('tabindex', '-1'); meta.focus({ preventScroll: true }); }
 });
@@ -180,6 +210,8 @@ function loop(now) {
      e un tempo negativo mandava in tilt le animazioni (la testa dell'avatar partiva ruotando a caso) */
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   t += dt;
+  /* a menu aperto la pagina sta sotto il pannello: le scene si fermano, il menu resta fluido */
+  if (menu.isCovering?.()) return;
   field?.frame(now);
   scroll.marqueeFrame(dt, lenis.velocity || 0);
   if (avatar && isVisible(heroEl) && scroll.heroProgress() < 1) { avatar.setOrbiterVisible(scroll.heroProgress() < 0.1); avatar.frame(now, dt); }

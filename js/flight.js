@@ -61,7 +61,7 @@ export function createFlight({ canvas, section, cards, progressBar }) {
 
   /* --- rotta: tappe e punti di controllo (una S tra una tappa e l'altra) --- */
   const STOPS = [
-    new THREE.Vector3(-3.6, 0, 0), new THREE.Vector3(2.6, 0, -6.5), new THREE.Vector3(-3.0, 0, -13), new THREE.Vector3(2.8, 0, -19.5), new THREE.Vector3(-2.4, 0, -26)
+    new THREE.Vector3(-3.6, 0, 0), new THREE.Vector3(2.6, 0, -6.5), new THREE.Vector3(-3.0, 0, -13), new THREE.Vector3(2.8, 0, -19.5), new THREE.Vector3(-2.4, 0, -26), new THREE.Vector3(3.0, 0, -32.5)
   ];
   const ctrl = [new THREE.Vector3(-8, 0, 7), new THREE.Vector3(-6.5, 0, 3.4)];
   STOPS.forEach((s, i) => {
@@ -69,9 +69,20 @@ export function createFlight({ canvas, section, cards, progressBar }) {
     const next = STOPS[i + 1];
     if (next) ctrl.push(new THREE.Vector3((s.x + next.x) / 2 + (i % 2 ? -1.6 : 1.6), 0, (s.z + next.z) / 2 + 0.6));
   });
-  ctrl.push(new THREE.Vector3(1.5, 0, -31), new THREE.Vector3(5, 0, -36));
+  /* uscita: due punti oltre l'ultima tappa, verso il lato opposto a quello in cui si trova (come prima: 3.9 e 7.4 in x, 5 e 10 in z) */
+  const lastStop = STOPS[STOPS.length - 1], exitDir = lastStop.x < 0 ? 1 : -1;
+  ctrl.push(new THREE.Vector3(lastStop.x + exitDir * 3.9, 0, lastStop.z - 5), new THREE.Vector3(lastStop.x + exitDir * 7.4, 0, lastStop.z - 10));
   const curve = new THREE.CatmullRomCurve3(ctrl, false, 'centripetal', 0.6);
-  const altitude = (u) => 1.15 + 0.35 * Math.sin(u * 19.0) * Math.sin(u * 7.3 + 1) + 0.25 * Math.sin(u * 3.1) + 9 * Math.pow(smooth(0.86, 1, u), 1.6);   /* dopo l'ultima tappa prende quota ed esce di scena */
+  /* u è la frazione della lunghezza della rotta: aggiungere una tappa la allunga e cambia il significato di ogni soglia in u.
+     Per questo le soglie sono scritte in unità di rotta (le stesse di quando le tappe erano cinque e la rotta lunga 58,66)
+     e convertite in u con du(): la sosta, la finestra di visibilità della scheda e la quota non dipendono dal numero di tappe. */
+  const LEN = curve.getLength();
+  const du = (units) => units / LEN;
+  const EXIT_AFTER = 4.3;        /* unità di rotta tra l'ultima tappa e l'inizio della salita in quota (prima: 0.86 - 0.787 = 0.073 di 58,66) */
+  const altitude = (u) => {
+    const s = u * LEN;           /* ondulazione in unità di rotta: stessa lunghezza d'onda con 5 o 6 tappe */
+    return 1.15 + 0.35 * Math.sin(s * 0.3239) * Math.sin(s * 0.12445 + 1) + 0.25 * Math.sin(s * 0.05285) + 9 * Math.pow(smooth(stopU[stopU.length - 1] + du(EXIT_AFTER), 1, u), 1.6);   /* dopo l'ultima tappa prende quota ed esce di scena */
+  };
 
   /* parametri (arc-length) delle tappe */
   const SAMPLES = 900;
@@ -79,7 +90,7 @@ export function createFlight({ canvas, section, cards, progressBar }) {
   const stopU = STOPS.map((s) => { let best = 0, bd = 1e9; samplePts.forEach((p, i) => { const d = p.distanceToSquared(s); if (d < bd) { bd = d; best = i; } }); return best / SAMPLES; });
   /* tabella p → u: l'aereo rallenta vicino alle tappe */
   const LUT = new Float32Array(SAMPLES + 1);
-  { const w = (u) => 1 + 6.5 * stopU.reduce((acc, su) => acc + Math.exp(-Math.pow((u - su) / 0.028, 2)), 0);
+  { const w = (u) => 1 + 6.5 * stopU.reduce((acc, su) => acc + Math.exp(-Math.pow((u - su) / du(1.64), 2)), 0);
     let acc = 0; const cum = new Float32Array(SAMPLES + 1);
     for (let i = 0; i <= SAMPLES; i++) { acc += w(i / SAMPLES); cum[i] = acc; }
     for (let i = 0; i <= SAMPLES; i++) cum[i] /= acc;
@@ -122,13 +133,15 @@ export function createFlight({ canvas, section, cards, progressBar }) {
   scene.add(trail);
   const trailHistory = [];
 
-  const st = { p: 0, u: 0, w: 0, h: 0, narrow: false, cam: new THREE.Vector3(), look: new THREE.Vector3(), init: false, roll: 0 };
+  const st = { p: 0, u: 0, w: 0, h: 0, narrow: false, side: false, cam: new THREE.Vector3(), look: new THREE.Vector3(), init: false, roll: 0 };
   const tmp = { pos: new THREE.Vector3(), ahead: new THREE.Vector3(), prev: new THREE.Vector3(), dir: new THREE.Vector3(), camT: new THREE.Vector3(), lookT: new THREE.Vector3(), proj: new THREE.Vector3() };
 
   function resize() {
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     if (w === st.w && h === st.h) return;
-    st.w = w; st.h = h; st.narrow = w < 860 || h < 560;
+    /* le stesse soglie del CSS, estremi compresi: a 860 px esatti di larghezza la scheda finiva fuori dal riquadro */
+    st.w = w; st.h = h; st.narrow = w <= 860 || h <= 560;
+    st.side = (h <= 500 && w >= 560) || (h <= 560 && w >= 700);   /* schermo basso e largo: scheda a destra */
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
   }
@@ -139,12 +152,12 @@ export function createFlight({ canvas, section, cards, progressBar }) {
     const targetU = uOf(st.p);
     st.u += (targetU - st.u) * (1 - Math.exp(-dt * 6));
     const u = st.u;
-    posAt(u, tmp.pos); posAt(Math.min(1, u + 0.004), tmp.ahead); posAt(Math.max(0, u - 0.004), tmp.prev);
+    posAt(u, tmp.pos); posAt(Math.min(1, u + du(0.235)), tmp.ahead); posAt(Math.max(0, u - du(0.235)), tmp.prev);
     tmp.dir.subVectors(tmp.ahead, tmp.prev).normalize();
     /* orientamento: guarda avanti; rollio proporzionale alla curvatura (virata inclinata) */
     const yaw = Math.atan2(tmp.dir.x, tmp.dir.z);
     const pitch = -Math.asin(Math.max(-1, Math.min(1, tmp.dir.y)));
-    const a2 = posAt(Math.min(1, u + 0.012), new THREE.Vector3()).sub(tmp.pos).normalize();
+    const a2 = posAt(Math.min(1, u + du(0.70)), new THREE.Vector3()).sub(tmp.pos).normalize();
     const turn = tmp.dir.x * a2.z - tmp.dir.z * a2.x;              /* segno della curva */
     const targetRoll = -turn * 26 + Math.sin(now * 0.004) * 0.06;
     st.roll += (targetRoll - st.roll) * (1 - Math.exp(-dt * 4));
@@ -154,14 +167,15 @@ export function createFlight({ canvas, section, cards, progressBar }) {
     const sh = 1 - Math.min(0.6, (tmp.pos.y - 0.5) * 0.25); shadow.scale.setScalar(sh); shadow.material.opacity = 0.5 + 0.5 * sh;
 
     /* camera: dietro e sopra, l'aereo leggermente a sinistra sul desktop; dopo l'ultima tappa si ferma e lo lascia andare */
-    const holdU = stopU[stopU.length - 1] + 0.04;
+    const holdU = stopU[stopU.length - 1] + du(2.35);
     const cu = Math.min(u, holdU);
     const camPos = cu === u ? tmp.pos : posAt(cu, new THREE.Vector3());
-    const camDir = cu === u ? tmp.dir : posAt(Math.min(1, cu + 0.004), new THREE.Vector3()).sub(posAt(Math.max(0, cu - 0.004), new THREE.Vector3())).normalize();
+    const camDir = cu === u ? tmp.dir : posAt(Math.min(1, cu + du(0.235)), new THREE.Vector3()).sub(posAt(Math.max(0, cu - du(0.235)), new THREE.Vector3())).normalize();
     const back = camDir.clone().multiplyScalar(-1);
     const side = new THREE.Vector3(-camDir.z, 0, camDir.x).normalize();
-    const lateral = st.narrow ? 0 : 1.15;
-    const backD = st.narrow ? 5.0 : 4.2, upD = st.narrow ? 3.0 : 2.5, lookDown = st.narrow ? -1.6 : -0.2;
+    const tall = st.narrow && !st.side;   /* scheda sotto la scena: inquadratura centrata e dall'alto; altrimenti la scheda è a destra */
+    const lateral = tall ? 0 : 1.15;
+    const backD = tall ? 5.0 : 4.2, upD = tall ? 3.0 : 2.5, lookDown = tall ? -1.6 : -0.2;
     tmp.camT.copy(camPos).addScaledVector(back, backD).addScaledVector(side, lateral).add(new THREE.Vector3(0, upD, 0));
     tmp.lookT.copy(camPos).addScaledVector(camDir, 2.2).addScaledVector(side, lateral * 0.55).add(new THREE.Vector3(0, lookDown, 0));
     if (!st.init) { st.cam.copy(tmp.camT); st.look.copy(tmp.lookT); st.init = true; }
@@ -179,11 +193,11 @@ export function createFlight({ canvas, section, cards, progressBar }) {
     let nearest = 0; markers.forEach((m, i) => { if (Math.abs(u - m.u) < Math.abs(u - markers[nearest].u)) nearest = i; });
     for (let i = 0; i < markers.length; i++) {
       const m = markers[i];
-      const near = 1 - smooth(0.02, 0.075, Math.abs(u - m.u));       /* 1 quando l'aereo è sulla tappa */
-      const visited = u > m.u - 0.01 ? 1 : 0;
+      const near = 1 - smooth(du(1.17), du(4.4), Math.abs(u - m.u));       /* 1 quando l'aereo è sulla tappa */
+      const visited = u > m.u - du(0.59) ? 1 : 0;
       m.lit += ((visited ? 0.55 : 0) + near * 0.45 - m.lit) * (1 - Math.exp(-dt * 6));
       /* la bandierina è un fantasma finché l'aereo non ha raggiunto la tappa precedente */
-      const shouldReveal = i === 0 || u > markers[i - 1].u - 0.005 ? 1 : 0;
+      const shouldReveal = i === 0 || u > markers[i - 1].u - du(0.29) ? 1 : 0;
       m.reveal += (shouldReveal - m.reveal) * (1 - Math.exp(-dt * 3));
       const op = 0.16 + 0.84 * m.reveal;
       m.pole.material.opacity = op; m.flag.material.opacity = op; m.ring.material.opacity = op;
@@ -194,18 +208,25 @@ export function createFlight({ canvas, section, cards, progressBar }) {
       m.flag.rotation.y = Math.sin(now * 0.003 + i) * 0.25 * (0.4 + near);
       /* scheda: slot fisso a destra (in basso su mobile); una linea guida la collega al segnaposto */
       const card = cards[i]; if (!card) continue;
-      const vis = i === nearest ? 1 - smooth(0.045, 0.1, Math.abs(u - m.u)) : 0;
+      const vis = i === nearest ? 1 - smooth(du(2.64), du(5.87), Math.abs(u - m.u)) : 0;
       tmp.proj.copy(m.group.position).add(new THREE.Vector3(0, 1.0, 0)).project(camera);
       const mx = (tmp.proj.x * 0.5 + 0.5) * st.w, my = (-tmp.proj.y * 0.5 + 0.5) * st.h;
       const onScreen = tmp.proj.z < 1 && mx > -50 && mx < st.w + 50 && my > -50 && my < st.h + 50;
       let ax, ay;
       if (st.narrow) {
-        card.style.transform = `translate(-50%, ${(1 - vis) * 30}px) scale(${0.96 + 0.04 * vis})`;
-        ax = st.w / 2; ay = st.h - st.h * 0.12 - card.offsetHeight;
+        /* la posizione la decide il CSS (in basso al centro; a destra sul telefono in orizzontale):
+           la linea guida arriva al bordo alto della scheda, o al suo fianco */
+        if (st.side) {
+          card.style.transform = `translate(0, ${(1 - vis) * 24}px) scale(${0.96 + 0.04 * vis})`;
+          ax = card.offsetLeft; ay = card.offsetTop + card.offsetHeight * 0.5;
+        } else {
+          card.style.transform = `translate(-50%, ${(1 - vis) * 30}px) scale(${0.96 + 0.04 * vis})`;
+          ax = card.offsetLeft; ay = card.offsetTop;
+        }
       } else {
         const cx = st.w - card.offsetWidth - Math.max(24, st.w * 0.045), cy0 = Math.max(st.h * 0.42, st.h * 0.5 - card.offsetHeight * 0.3);
-        /* su finestre basse la scheda più alta uscirebbe dal fondo del riquadro (che ritaglia): resta dentro, con 20 px d'aria */
-        const cy = Math.max(0, Math.min(cy0, st.h - card.offsetHeight - 20));
+        /* su finestre basse la scheda più alta uscirebbe dal fondo del riquadro (che ritaglia): resta dentro, e sopra la barra di avanzamento */
+        const cy = Math.max(0, Math.min(cy0, st.h - card.offsetHeight - 34));
         card.style.transform = `translate(${cx}px, ${cy + (1 - vis) * 28}px) scale(${0.94 + 0.06 * vis})`;
         ax = cx; ay = cy + card.offsetHeight * 0.5;
       }

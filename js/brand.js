@@ -3,7 +3,7 @@
    - createSignature: clona i tratti della firma dentro un <svg> e li
      scrive in sequenza con una penna, a velocità reale.
    (Il nome in alto non passa più da qui: è il logo compatto del marchio,
-   un tracciato in index.html — <symbol id="ag-lockup">.)
+   scritto in index.html e animato in css/sections.css.)
    ------------------------------------------------------------------ */
 
 /* Unisce i tratti della firma in un'unica linea continua (raccordi morbidi dove la penna si sollevava),

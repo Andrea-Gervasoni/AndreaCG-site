@@ -196,30 +196,16 @@
 .sw-carbon { background: #0a0a0a; } .sw-white { background: #fff; color: #0a0a0a; border-color: #fff; } .sw-blue { background: #0d48ff; border-color: #0d48ff; } .sw-blue span { opacity: 1; }
 
 /* ================= RITOCCHI TRASVERSALI ================= */
-/* Il nome in alto: in apertura è la scritta intera; da lì in giù, dove passerebbe sopra
-   testi e titoli, si riduce al monogramma dentro un cerchio di vetro uguale al pulsante
-   del menu. Tre comandi della stessa famiglia, sempre leggibili su qualsiasi fondo. */
-.lockup-svg { transition: opacity .4s var(--ease-out), translate .6s var(--ease-out), filter .4s; }
-.lockup-mark {
-  --glass-bg: rgba(255, 255, 255, .6);
-  position: absolute; left: 0; top: 50%; width: 48px; height: 48px; border-radius: 999px; display: grid; place-items: center;
-  translate: 0 -50%; scale: .7; opacity: 0; pointer-events: none;
-  transition: opacity .4s var(--ease-out), scale .6s var(--ease-out), transform .5s var(--ease-out), box-shadow .5s, background .4s;
-}
-/* il monogramma occupa il 60% del cerchio: circa 27,6 px di larghezza (la guida misura in larghezza e fissa
-   il minimo a 24). Tra il segno e il bordo resta più di un quarto della sua altezza anche sulle punte in
-   diagonale (lo spazio di rispetto). Lo spostamento di mezzo pixel è una correzione ottica: la G pesa a
-   destra. Il colore segue il tema (currentColor) */
-.lockup-mark svg { width: 60%; height: auto; fill: currentColor; translate: -.7px -.45px; overflow: visible; }
-.topbar[data-on-dark="true"] .lockup-mark { --glass-bg: rgba(30, 34, 46, .62); }
-.topbar.is-over .lockup-svg { opacity: 0; translate: 0 -8px; filter: blur(5px); }
-.topbar.is-over .lockup-mark { opacity: 1; scale: 1; pointer-events: auto; }
-/* da tastiera il fuoco cerchia il pulsante tondo, non il riquadro della scritta ormai nascosta; il colore è
-   quello di tutti gli altri anelli (--accent-text), che sulla carta chiara supera il 3:1 */
-.topbar.is-over .lockup:focus-visible { outline: none; }
-.topbar.is-over .lockup:focus-visible .lockup-mark { outline: 2px solid var(--accent-text); outline-offset: 4px; }
-/* il monogramma non si ritira scendendo: resta il modo per tornare in cima */
-.topbar.is-compact .lockup { opacity: 1; translate: none; filter: none; pointer-events: auto; }
+/* Il nome in alto entra come i titoli: finito il caricamento il monogramma e poi le lettere, una dopo l'altra
+   da sinistra, si alzano dalla propria riga. Sono pezzi della sagoma (#lk-clip in index.html), non disegni:
+   si muove la forma della finestra. Poi resta fermo. */
+/* la traslazione porta la sagoma al centro della finestra, che sporge dal logo dell'8 % in larghezza (101,339
+   su 1266,739) e del 40 % in altezza (103,2 su 258): vedi .lockup-ink in css/style.css */
+.lk-mono, .lk-l { transform-box: fill-box; transform-origin: 50% 100%; transform: translate(101.339px, 103.2px); }
+.lk-mono { transition: transform .9s var(--ease-out) .3s; }
+.lk-l { transition: transform .7s var(--ease-out) calc(.45s + var(--i) * 28ms); }
+.boot:not(.is-done):not([hidden]) ~ .topbar-shell .lk-mono,
+.boot:not(.is-done):not([hidden]) ~ .topbar-shell .lk-l { transform: translate(101.339px, 103.2px) scaleY(0); }
 /* Un solo ingresso per tutti i titoli: le lettere salgono da sotto la riga, a cascata. */
 .title[data-title="line"] .word { overflow: hidden; padding-block: .1em; margin-block: -.1em; vertical-align: top; }
 .title[data-title="line"] .ch { transform: translateY(115%); }
@@ -227,7 +213,7 @@
 
 /* Scene legate allo scroll: stessa regia, circa metà della strada da scorrere. */
 .hero { height: 215vh; }
-.experience { height: 270vh; }
+.experience { height: 304vh; }   /* 100vh di riquadro + 34vh di scroll per ognuna delle sei tappe */
 .education { height: 240vh; }
 .section.skills { height: 285svh; }
 .section.writing { height: 220vh; }
@@ -248,7 +234,7 @@
   .racing-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px), (max-height: 560px) {
-  .experience { height: 280vh; }
+  .experience { height: 316vh; }   /* sei tappe da 36vh */
   .education { height: 290vh; }
   .section.skills { height: 330svh; }
   .section.writing { height: 225vh; }
@@ -299,6 +285,7 @@
   .mr-swatches span { font-size: var(--fs-label); }
 }
 @media (prefers-reduced-motion: reduce) {
+  .lk-mono, .lk-l { transition: none !important; }
   .tk-dots i { transition: none; opacity: .42; scale: 1; }
   .tk-dots i.is-lit, .tk-dots i.is-part { opacity: 1; }
   .tk-dots i.is-lit { background: var(--accent); animation: none !important; }

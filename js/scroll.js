@@ -17,9 +17,9 @@ const VH = () => document.documentElement.clientHeight || innerHeight;
 export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, flight, education }) {
   const body = document.body;
   const topbar = document.querySelector('[data-topbar]');
-  const state = { bodyDark: false, overDark: 0, heroP: 0 };
+  const state = { bodyDark: false, overDark: 0, heroP: 0, heroDark: false };
 
-  function applyTopbar() { topbar.dataset.onDark = String(state.bodyDark || state.overDark > 0 || (state.heroP > 0.1 && state.heroP < 1)); }
+  function applyTopbar() { topbar.dataset.onDark = String(state.bodyDark || state.overDark > 0 || state.heroDark); }
   /* theme-color colora la barra di Chrome su Android. Safari 26 lo ignora: lì la
      fascia dipende dagli elementi fixed/sticky ai bordi (vedi .topbar nel CSS). */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -47,6 +47,17 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
     const w = Math.min(vw * 0.44, 640); return [w, Math.min(w * 0.68, vh * 0.66)];
   }
 
+  let topbarMid = 42, barBox = null, actBox = null;
+  const actions = [...(topbar.querySelector('.topbar-actions')?.children ?? [])];
+  const measureTopbar = () => {
+    barBox = topbar.getBoundingClientRect(); topbarMid = barBox.top + barBox.height / 2;
+    const a = actions.map((el) => el.getBoundingClientRect()).filter((b) => b.width > 0);
+    actBox = a.length ? { left: Math.min(...a.map((b) => b.left)), right: Math.max(...a.map((b) => b.right)), top: Math.min(...a.map((b) => b.top)), bottom: Math.max(...a.map((b) => b.bottom)) } : null;
+    if (actBox) { actBox.width = actBox.right - actBox.left; actBox.height = actBox.bottom - actBox.top; }
+  };
+  measureTopbar();
+  window.addEventListener('resize', measureTopbar);
+
   function updateHero(p) {
     state.heroP = p;
     const vw = VW(), vh = VH();
@@ -57,6 +68,14 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
     const r = 28 * close;
     const rise = -exit * vh * 1.05;
     panel.style.clipPath = `inset(${y}px ${x}px round ${r}px)`;
+    /* I pulsanti devono avere i colori chiari dove sotto c'è il fondo scuro e quelli scuri dove c'è il quadro
+       chiaro. Il quadro (card, qui sotto) si stringe e poi sale ed esce: sui telefoni, dove è largo quasi quanto
+       lo schermo, il suo bordo li attraversa due volte. Il nome a sinistra non ha bisogno di nulla: è una
+       finestra a forma di logo sulla pagina e cambia tono da solo, punto per punto (css/style.css). */
+    const card = { left: x, right: vw - x, top: y + rise, bottom: vh - y + rise };
+    /* i pulsanti: un colore solo, che cambia quando il quadro ne copre meno di metà */
+    const cover = (b) => (b ? Math.max(0, Math.min(card.right, b.right) - Math.max(card.left, b.left)) * Math.max(0, Math.min(card.bottom, b.bottom) - Math.max(card.top, b.top)) / (b.width * b.height) : 0);
+    state.heroDark = p < 1 && cover(actBox ?? barBox) < 0.5;
     panel.style.transform = `translate3d(0, ${rise}px, 0)`;
     field?.setRect(x, y + rise, vw - 2 * x, vh - 2 * y, r, exit >= 1 ? 0 : 1);
     /* l'avatar si stringe restando centrato nella card */
@@ -116,7 +135,8 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
   /* Blocchi scuri sotto la topbar */
   document.querySelectorAll('[data-dark-block], .footer-card').forEach((el) => {
     ScrollTrigger.create({
-      trigger: el, start: 'top 60px', end: 'bottom 60px',
+      /* la barra cambia colore quando il bordo del blocco scuro è a metà dei suoi pulsanti */
+      trigger: el, start: () => `top ${Math.round(topbarMid)}px`, end: () => `bottom ${Math.round(topbarMid)}px`,
       onEnter: () => { state.overDark++; applyTopbar(); }, onLeave: () => { state.overDark--; applyTopbar(); },
       onEnterBack: () => { state.overDark++; applyTopbar(); }, onLeaveBack: () => { state.overDark--; applyTopbar(); }
     });
@@ -171,22 +191,6 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
     requestAnimationFrame(step);
   }), { threshold: 0.6 });
   counters.forEach((el) => countIo.observe(el));
-
-  /* ---------- Topbar: scendendo il nome si ritira (non copre più i titoli grandi),
-     lingua e menu restano sempre a portata; risalendo il nome torna ---------- */
-  let lastY = 0;
-  /* Finita l'apertura il nome passa sopra testi e titoli: da lì in poi gli si mette
-     dietro una targhetta opaca (classe is-over), così resta sempre leggibile. */
-  const heroBlock = document.querySelector('[data-hero]');
-  const heroEnd = () => (heroBlock ? Math.max(0, heroBlock.offsetHeight - VH()) : VH());
-  lenis.on('scroll', ({ scroll, direction }) => {
-    const past = scroll > heroEnd() - 8;
-    topbar.classList.toggle('is-over', past);
-    if (!past) { topbar.classList.remove('is-compact'); lastY = scroll; return; }
-    if (direction === 1 && scroll - lastY > 24) { topbar.classList.add('is-compact'); lastY = scroll; }
-    else if (direction === -1 && lastY - scroll > 24) { topbar.classList.remove('is-compact'); lastY = scroll; }
-    else if (Math.sign(scroll - lastY) !== direction) lastY = scroll;
-  });
 
   /* ---------- Marquee: velocità legata allo scroll ---------- */
   const tracks = marquees.map((m) => ({ el: m.querySelector('.marquee-track'), dir: +m.dataset.marquee || 1, x: 0, w: 0 }));

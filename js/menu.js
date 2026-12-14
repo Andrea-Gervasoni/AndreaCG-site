@@ -4,7 +4,52 @@ export function initMenu({ onNavigate, lockScroll, unlockScroll }) {
   const button = document.querySelector('[data-menu-toggle]');
   const panel = menu?.querySelector('.menu-panel');
   if (!menu || !button || !panel) return { close() {} };
-  let open = false, lastFocus = null;
+  let open = false, lastFocus = null, covering = false, centre = null;
+  /* i passi ritardati di apertura e chiusura: ogni nuovo cambio annulla quelli del precedente, così con clic
+     a raffica nessun timer vecchio sposta il fuoco o nasconde il pannello a metà dell'onda */
+  let focusTimer = 0, enterTimer = 0, hideTimer = 0, navTimer = 0;
+
+  /* Il menu si apre come un'onda circolare che parte dal pulsante. Il nome in alto a sinistra non ha bisogno
+     di nulla: è una finestra a forma di logo sulla pagina (css/style.css), quindi cambia tono da solo, punto per
+     punto, mentre l'onda gli passa sotto. I pulsanti invece hanno un colore loro e vanno accompagnati. */
+  const topbar = button.closest('.topbar');
+  const OPEN = { ms: 900, ease: [0.16, 1, 0.3, 1] }, CLOSE = { ms: 600, ease: [0.65, 0, 0.35, 1] };
+  const bez = (a, b, s) => 3 * (1 - s) * (1 - s) * s * a + 3 * (1 - s) * s * s * b + s * s * s;
+  /* frazione di tempo in cui la curva [x1, y1, x2, y2] raggiunge l'avanzamento y */
+  function timeAt([x1, y1, x2, y2], y) {
+    for (let k = 0; k <= 400; k++) { const s = k / 400; if (bez(y1, y2, s) >= y) return bez(x1, x2, s); }
+    return 1;
+  }
+  const maxRadius = () => Math.hypot(document.documentElement.clientWidth, document.documentElement.clientHeight) * 1.1;
+  /* I pulsanti stanno all'origine dell'onda: in apertura sono coperti subito, in chiusura per ultimi, e non
+     insieme: il selettore della lingua, più lontano dal centro, viene scoperto prima del pulsante del menu.
+     Ciascuno tiene i colori del pannello (classe is-on-menu) finché il cerchio, rientrando, non lo ha scoperto
+     per metà; solo allora torna ai colori della sezione che ha sotto. */
+  const buttons = [...(topbar?.querySelector('.topbar-actions')?.children ?? [])];
+  function uncoverDelay(el, cx, cy) {
+    const b = el.getBoundingClientRect();
+    const far = Math.hypot(Math.max(cx - b.left, b.right - cx), Math.max(cy - b.top, b.bottom - cy));
+    const near = Math.hypot(Math.max(b.left - cx, 0, cx - b.right), Math.max(b.top - cy, 0, cy - b.bottom));
+    /* a metà strada fra il punto più lontano e il più vicino: è l'istante in cui il pulsante ha dietro
+       metà pannello e metà pagina, e il cambio di colori si nota meno */
+    return CLOSE.ms * timeAt(CLOSE.ease, Math.max(0, 1 - (far + near) / 2 / maxRadius()));
+  }
+  let uiTimers = [];
+  function setTopbar(opening, cx, cy) {
+    uiTimers.forEach(clearTimeout); uiTimers = [];
+    if (opening) buttons.forEach((el) => swap(el, true));
+    else uiTimers = buttons.map((el) => setTimeout(() => swap(el, false), uncoverDelay(el, cx, cy)));
+  }
+  /* Quando l'onda copre o scopre un pulsante, ciò che ha dietro cambia di colpo (pannello chiaro ↔ sezione scura):
+     anche i suoi colori devono cambiare di colpo. Sfumando, vetro e icona passerebbero insieme per lo stesso
+     grigio e per un paio di decimi il pulsante non si leggerebbe. is-snap spegne le sole transizioni di colore
+     per due fotogrammi. */
+  function swap(el, on) {
+    if (el.classList.contains('is-on-menu') === on) return;
+    el.classList.add('is-snap');
+    el.classList.toggle('is-on-menu', on);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.remove('is-snap')));
+  }
 
   /* Tutte le voci alla stessa dimensione: quella che fa stare in una riga la voce più
      lunga (COMPETENZE, FORMAZIONE…). Voci di taglie diverse sembravano un errore.
@@ -32,6 +77,15 @@ export function initMenu({ onNavigate, lockScroll, unlockScroll }) {
     }
   }
   window.addEventListener('resize', fitMenu);
+  /* a menu aperto il cerchio del pannello è misurato sulla finestra di quando si è aperto: se la finestra cambia
+     (il tablet ruota, la si allarga) va rimisurato, o il pannello resta ritagliato e scopre la pagina */
+  window.addEventListener('resize', () => {
+    if (!open) return;
+    const r = button.getBoundingClientRect();
+    centre = [r.left + r.width / 2, r.top + r.height / 2];
+    panel.style.transition = 'none';
+    panel.style.clipPath = `circle(${maxRadius()}px at ${centre[0]}px ${centre[1]}px)`;
+  });
 
   /* la voce della sezione in cui ti trovi è già accesa quando apri il menu */
   function markCurrent() {
@@ -45,28 +99,38 @@ export function initMenu({ onNavigate, lockScroll, unlockScroll }) {
     if (next === open) return;
     open = next;
     button.setAttribute('aria-expanded', String(open));
+    clearTimeout(focusTimer); clearTimeout(enterTimer); clearTimeout(hideTimer); clearTimeout(navTimer);
     if (open) {
       lastFocus = document.activeElement;
       menu.hidden = false;
       const r = button.getBoundingClientRect();
       const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      centre = [cx, cy];   /* il pulsante è magnetico e si sposta col cursore: l'onda rientra nel punto da cui è uscita */
       panel.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
       requestAnimationFrame(() => {
-        panel.style.transition = 'clip-path .9s cubic-bezier(.16,1,.3,1)';
-        panel.style.clipPath = `circle(${Math.hypot(document.documentElement.clientWidth, document.documentElement.clientHeight) * 1.1}px at ${cx}px ${cy}px)`;
+        if (!open) return;
+        panel.style.transition = `clip-path ${OPEN.ms}ms cubic-bezier(${OPEN.ease})`;
+        panel.style.clipPath = `circle(${maxRadius()}px at ${cx}px ${cy}px)`;
+        setTopbar(true, cx, cy);
         menu.classList.add('is-open', 'is-entering');
-        setTimeout(() => menu.classList.remove('is-entering'), 1100);
+        enterTimer = setTimeout(() => menu.classList.remove('is-entering'), 1100);
+        /* da qui le scene 3D sotto si fermano (main.js): l'onda le copre in tre decimi di secondo, e il pannello
+           sfocato a tutto schermo ha bisogno di tutta la scheda grafica per aprirsi senza scatti */
+        covering = true;
       });
       lockScroll?.();
       markCurrent();
       fitMenu();
-      setTimeout(() => menu.querySelector('a')?.focus({ preventScroll: true }), 350);
+      focusTimer = setTimeout(() => { if (open) menu.querySelector('a')?.focus({ preventScroll: true }); }, 350);
     } else {
+      covering = false;
       const r = button.getBoundingClientRect();
-      panel.style.transition = 'clip-path .6s cubic-bezier(.65,0,.35,1)';
-      panel.style.clipPath = `circle(0px at ${r.left + r.width / 2}px ${r.top + r.height / 2}px)`;
-      menu.classList.remove('is-open');
-      setTimeout(() => { if (!open) menu.hidden = true; }, 620);
+      const [cx, cy] = centre ?? [r.left + r.width / 2, r.top + r.height / 2];
+      panel.style.transition = `clip-path ${CLOSE.ms}ms cubic-bezier(${CLOSE.ease})`;
+      panel.style.clipPath = `circle(0px at ${cx}px ${cy}px)`;
+      setTopbar(false, cx, cy);
+      menu.classList.remove('is-open', 'is-entering');
+      hideTimer = setTimeout(() => { if (!open) menu.hidden = true; }, 620);
       unlockScroll?.();
       lastFocus?.focus?.({ preventScroll: true });
     }
@@ -79,7 +143,7 @@ export function initMenu({ onNavigate, lockScroll, unlockScroll }) {
       e.preventDefault();
       const target = a.getAttribute('href');
       setOpen(false);
-      setTimeout(() => onNavigate?.(target), 250);
+      navTimer = setTimeout(() => onNavigate?.(target), 250);
     });
   });
   /* trappola del focus minima */
@@ -90,5 +154,10 @@ export function initMenu({ onNavigate, lockScroll, unlockScroll }) {
     if (e.shiftKey && document.activeElement === first) { e.preventDefault(); button.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); button.focus(); }
   });
-  return { close: () => setOpen(false), isOpen: () => open, fit: fitMenu };
+  /* chiude e poi porta a destinazione: lo usa anche il nome in alto, che resta sopra il pannello */
+  const go = (target) => { setOpen(false); clearTimeout(navTimer); navTimer = setTimeout(() => onNavigate?.(target), 250); };
+  /* una voce del menu porta a destinazione dopo un quarto di secondo: se nel frattempo si chiede di andare
+     altrove (un clic sul nome in alto), quella partenza in attesa va annullata */
+  const cancelNav = () => clearTimeout(navTimer);
+  return { close: () => setOpen(false), go, cancelNav, isOpen: () => open, isCovering: () => covering, fit: fitMenu };
 }
