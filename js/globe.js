@@ -39,11 +39,15 @@ function landDots(step = 2.1) {
 
 export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
   const ctx = canvas.getContext('2d');
-  const dots = landDots();
+  /* i puntini di terra in un buffer piatto [sp, cp, lon]; sotto, i buffer riusati a ogni disegno (nessuna allocazione per punto) */
+  const dotList = landDots(), nDots = dotList.length;
+  const dots = new Float64Array(nDots * 3);
+  dotList.forEach((d, i) => { dots[i * 3] = d[0]; dots[i * 3 + 1] = d[1]; dots[i * 3 + 2] = d[2]; });
+  const bucketXY = new Float64Array(5 * nDots * 2), bucketN = new Int32Array(5);
   const st = {
     lon: HOME.lon, lat: 38, vlon: 0, vlat: 0, tlon: HOME.lon, tlat: 38,
     px: 0, py: 0, tpx: 0, tpy: 0,
-    code: 'it', arc: 0, t: 0, w: 0, h: 0, dpr: 1, visible: false, raf: 0
+    code: 'it', arc: 0, t: 0, w: 0, h: 0, dpr: 1, visible: false, raf: 0, settled: false
   };
 
   function resize() {
@@ -63,7 +67,7 @@ export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
 
   function focus(code) {
     if (!PLACES[code] || code === st.code && st.arc > 0) return;
-    st.code = code; st.arc = 0;
+    st.code = code; st.arc = 0; st.settled = false;
     const [la, lo] = viewFor(code);
     st.tlat = la;
     st.tlon = st.lon + ((((lo - st.lon) % 360) + 540) % 360 - 180);   /* la via più corta */
@@ -100,18 +104,23 @@ export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
     for (let lo = -180; lo < 180; lo += 30) { const pts = []; for (let la = -84; la <= 84; la += 4) pts.push(proj(Math.sin(la * RAD), Math.cos(la * RAD), lo * RAD)); line(pts); }
 
     /* terre: puntini più grandi e luminosi verso il centro */
-    const buckets = [[], [], [], [], []];
-    for (const [sp, cp, lon] of dots) {
-      const p = proj(sp, cp, lon);
-      if (p[2] <= 0.02) continue;
-      buckets[Math.min(4, Math.floor(p[2] * 5))].push(p);
+    bucketN.fill(0);
+    const stride = nDots * 2;
+    for (let i = 0; i < nDots; i++) {
+      const sp = dots[i * 3], cp = dots[i * 3 + 1], dl = dots[i * 3 + 2] - lon0, cd = Math.cos(dl);
+      const z = s0 * sp + c0 * cp * cd;
+      if (z <= 0.02) continue;
+      const b = Math.min(4, Math.floor(z * 5)), o = b * stride + bucketN[b] * 2;
+      bucketXY[o] = cx + R * cp * Math.sin(dl); bucketXY[o + 1] = cy - R * (c0 * sp - s0 * cp * cd);
+      bucketN[b]++;
     }
     const unit = Math.max(1, R / 240);
-    buckets.forEach((b, i) => {
+    for (let i = 0; i < 5; i++) {
       const z = (i + 0.5) / 5, s = (0.9 + 1.25 * z) * unit * dpr * 0.9;
       ctx.fillStyle = `rgba(243,241,234,${(0.16 + 0.7 * Math.pow(z, 0.8)).toFixed(3)})`;
-      for (const [x, y] of b) ctx.fillRect(x - s / 2, y - s / 2, s, s);
-    });
+      const base = i * stride, n = bucketN[i] * 2;
+      for (let j = 0; j < n; j += 2) ctx.fillRect(bucketXY[base + j] - s / 2, bucketXY[base + j + 1] - s / 2, s, s);
+    }
 
     /* arco da Bergamo alla meta: si traccia, poi resta acceso con una cometa in testa */
     const target = PLACES[st.code];
@@ -165,10 +174,14 @@ export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
     }
   }
 
-  let last = performance.now();
+  let last = performance.now(), force = true;
   function frame(now) {
     st.raf = 0;
     if (!st.visible) return;
+    /* al massimo 60 disegni al secondo (a 120 Hz se ne salta uno su due); a globo assestato, 30.
+       Il tempo non si perde: dt riparte da l'ultimo fotogramma elaborato */
+    if (!force && now - last < (st.settled ? 28 : 12)) { if (!reduced) st.raf = requestAnimationFrame(frame); return; }
+    force = false;
     const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
     st.t += dt;
     /* molla sulla rotazione, poi l'arco parte quando il globo è quasi arrivato */
@@ -178,10 +191,13 @@ export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
     st.px += (st.tpx - st.px) * (1 - Math.exp(-dt * 5)); st.py += (st.tpy - st.py) * (1 - Math.exp(-dt * 5));
     const near = Math.abs(st.tlon - st.lon) < 14 && Math.abs(st.tlat - st.lat) < 10;
     if (near && st.arc < 1) st.arc = Math.min(1, st.arc + dt / 1.1);
+    /* assestato: rotazione arrivata, arco completo, puntatore fermo; resta solo l'anello che pulsa */
+    st.settled = st.arc >= 1 && Math.abs(st.tlon - st.lon) < 0.01 && Math.abs(st.tlat - st.lat) < 0.01 && Math.abs(st.vlon) < 0.05 && Math.abs(st.vlat) < 0.05
+      && Math.abs(st.tpx - st.px) < 0.005 && Math.abs(st.tpy - st.py) < 0.005;
     draw();
     if (!reduced) st.raf = requestAnimationFrame(frame);
   }
-  function kick() { if (!st.raf && st.visible) { last = performance.now(); st.raf = requestAnimationFrame(frame); } else if (reduced && st.visible) { resize(); draw(); } }
+  function kick() { if (!st.raf && st.visible) { last = performance.now(); force = true; st.raf = requestAnimationFrame(frame); } else if (reduced && st.visible) { resize(); draw(); } }
 
   new IntersectionObserver(([e]) => { st.visible = e.isIntersecting; if (st.visible) { resize(); kick(); } }, { rootMargin: '80px' }).observe(canvas);
   addEventListener('resize', () => { resize(); if (reduced) draw(); });
@@ -190,10 +206,11 @@ export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {
     canvas.parentElement?.addEventListener('pointermove', (e) => {
       const r = canvas.getBoundingClientRect();
+      st.settled = false;
       st.tpx = -((e.clientX - r.left) / r.width - 0.5) * 16;
       st.tpy = ((e.clientY - r.top) / r.height - 0.5) * 10;
     });
-    canvas.parentElement?.addEventListener('pointerleave', () => { st.tpx = 0; st.tpy = 0; });
+    canvas.parentElement?.addEventListener('pointerleave', () => { st.tpx = 0; st.tpy = 0; st.settled = false; });
   }
 
   resize();

@@ -116,12 +116,17 @@ main:focus, section:focus, footer:focus, [tabindex="-1"]:focus { outline: none; 
 .skip-link:focus { transform: none; opacity: 1; pointer-events: auto; clip-path: none; }
 
 .field { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+/* La grana è rumore nero con trasparenza variabile. Moltiplicare per nero o stenderlo sopra normalmente dà lo
+   stesso identico colore, fondo × (1 − alfa): quindi niente fusione, che obbligava il browser a ricomporre
+   tutto lo schermo a ogni fotogramma. Il margine del 10 % copre lo spostamento dell'animazione (il 3 % del
+   livello); al 50 % il livello era grande quattro schermi. */
 .grain {
-  position: fixed; inset: -50%; z-index: 1; pointer-events: none; opacity: .055; mix-blend-mode: multiply;
+  position: fixed; inset: -10%; z-index: 1; pointer-events: none; opacity: .055;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
   animation: grain 1.2s steps(4) infinite;
 }
-body[data-theme="dark"] .grain { mix-blend-mode: screen; opacity: .07; }
+/* nel tema scuro era fusa in "screen": il nero in screen non cambia nulla, quindi la grana lì non si è mai vista */
+body[data-theme="dark"] .grain { display: none; }
 /* sui telefoni la grana (un livello a tutto schermo in fusione, animato) costava troppo allo scroll */
 @media (pointer: coarse) { .grain { display: none; } }
 @keyframes grain { 0% { transform: translate(0, 0); } 25% { transform: translate(-3%, 2%); } 50% { transform: translate(2%, -3%); } 75% { transform: translate(-1%, -1%); } 100% { transform: translate(0, 0); } }
@@ -241,6 +246,14 @@ html.has-dialog .topbar > * { visibility: hidden; transition: visibility 0s .3s;
 /* a finestra di progetto aperta la barra si ritira e il nome con lei (di colpo: una dissolvenza sul contenitore
    lo isolerebbe dalla pagina per la sua durata, e la finestra resterebbe vuota) */
 html.has-dialog .lockup { visibility: hidden; }
+/* Versione semplice del nome, senza finestra: un colore pieno che segue la sezione, come i pulsanti accanto.
+   Non è accesa di norma: serve alla diagnosi (?diag, oppure ?nome=semplice) per misurare su un dispositivo
+   quanto costa la finestra. */
+html.lk-plain .lockup-ink { -webkit-backdrop-filter: none; backdrop-filter: none; mix-blend-mode: normal; background: var(--fg); transition: background-color .3s var(--ease-out); }
+html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :not(.is-on-menu)) .lockup-ink { background: var(--paper); }
+/* Le animazioni che girano all'infinito (pallini che pulsano, anelli) si fermano nelle sezioni lontane dallo
+   schermo: is-away la mette main.js. Ripartono da dove erano appena la sezione si riavvicina. */
+.is-away, .is-away *, .is-away *::before, .is-away *::after { animation-play-state: paused !important; }
 .topbar-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
 .lang-toggle {
   position: relative; display: inline-flex; align-items: center; height: 48px; padding: 5px; border-radius: 999px; overflow: hidden;
@@ -497,6 +510,8 @@ html.has-dialog .lockup { visibility: hidden; }
   opacity: 0; will-change: transform, opacity; pointer-events: none;
 }
 .xcard.is-current { border-color: rgba(255, 106, 43, .6); }
+/* scheda del tutto trasparente (non è la tappa corrente): la sfocatura dello sfondo non serve e costerebbe comunque */
+.xcard.is-off { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .xcard-n { font-size: var(--fs-label); font-weight: 800; letter-spacing: .14em; color: var(--accent-deep); }
 .xcard time { font-family: var(--serif); font-style: italic; font-size: var(--fs-lead); color: var(--fg-muted); }
 .xcard h3 { font-weight: 850; font-stretch: 110%; font-size: var(--fs-h3); line-height: 1; letter-spacing: -.02em; text-transform: uppercase; }
@@ -518,6 +533,36 @@ html.has-dialog .lockup { visibility: hidden; }
 .exp-legend i { width: 26px; height: 1px; background: var(--accent); }
 .exp-progress { height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .exp-progress i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); }
+/* le sei tappe sulla barra: una tacca dove l'aereo arriva a ciascuna (le mette js/flight.js), arancione quando è passata */
+.exp-ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 9px; pointer-events: none; }
+.exp-ticks b { position: absolute; bottom: 0; width: 2px; height: 100%; margin-left: -1px; border-radius: 1px; background: var(--fg-muted); opacity: .45; transition: background-color .35s, opacity .35s; }
+.exp-ticks b.is-on { background: var(--accent); opacity: 1; }
+/* Telefono e tablet in verticale (classe messa da js/flight.js, con le stesse soglie della sua regia): la scena prende lo schermo.
+   La scheda diventa una didascalia di carta in fondo, senza vetro: niente sfocatura sopra una tela che si muove (costa, e lasciava
+   trasparire l'ombra dell'aereo come una macchia). Numero e data stanno su una riga, il resto si stringe; tutto il testo resta. */
+.experience.is-tall .xcard {
+  bottom: 40px; width: min(100% - var(--gutter) * 2 + 12px, 440px); padding: 15px 18px 16px; gap: 6px 12px; grid-template-columns: auto 1fr; align-items: baseline;
+  background: #fbfaf6; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: 0 18px 36px -26px rgba(22, 25, 35, .5);
+}
+.experience.is-tall .xcard > * { grid-column: 1 / -1; }
+.experience.is-tall .xcard > .xcard-n { grid-column: 1; }
+.experience.is-tall .xcard > time { grid-column: 2; justify-self: end; font-size: var(--fs-body); }
+.experience.is-tall .xcard h3 { font-size: clamp(1.3rem, 6vw, 1.6rem); text-wrap: balance; }
+.experience.is-tall .xcard-role { font-size: .9375rem; line-height: 1.3; }
+.experience.is-tall .xcard p:not(.xcard-role) { font-size: var(--fs-small); line-height: 1.42; }
+.experience.is-tall .xcard small { margin-top: 3px; }
+.experience.is-tall .xcard-link { margin-top: 4px; position: relative; }
+.experience.is-tall .xcard-link::after { content: ""; position: absolute; inset: -12px -14px; }   /* zona di tocco comoda */
+.experience.is-tall .xcard-now { background: #1c1f29; }
+.experience.is-tall .xcard-n::after { content: " / " attr(data-of); color: var(--fg-muted); font-weight: 700; }
+.experience.is-tall .exp-foot { bottom: 16px; }
+/* telefono piccolo, o con le barre del browser aperte: didascalia più raccolta, stesso testo, più scena sopra */
+@media (max-height: 620px) {
+  .experience.is-tall .xcard { padding: 12px 16px 13px; gap: 4px 12px; }
+  .experience.is-tall .xcard h3 { font-size: clamp(1.2rem, 5.4vw, 1.45rem); }
+  .experience.is-tall .xcard small { margin-top: 2px; }
+  .experience.is-tall .xcard-link { margin-top: 2px; }
+}
 
 /* ---------- 7. San Diego: carosello a ventaglio ---------- */
 .diary { padding-bottom: clamp(80px, 12vh, 140px); }
@@ -971,6 +1016,9 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .pdialog-obj { min-height: 280px; border-right: 0; border-bottom: 1px solid var(--line); }
   /* Esperienze: il volo resta, le schede si ancorano in basso */
   .experience { height: 460vh; }
+  /* la regola generale delle sezioni qui sopra (.section, stessa forza) rimetteva il margine interno sopra e sotto il volo:
+     lo scroll faceva partire l'aereo un centinaio di pixel prima che il riquadro si fermasse, e finire dopo che era ripartito */
+  .section.experience { padding-block: 0; }
   .exp-head { grid-template-columns: 1fr; padding-top: calc(var(--topbar-h) + 1vh); }
   .exp-head .lead { grid-column: 1; grid-row: auto; text-align: left; font-size: var(--fs-body); }
   .xcard { left: 50%; top: auto; bottom: 12vh; width: min(88vw, 420px); padding: 18px 20px; }

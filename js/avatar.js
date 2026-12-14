@@ -374,6 +374,8 @@ export function createAvatar(canvas, { framing = 'hero' } = {}) {
   const key = new THREE.DirectionalLight(0xffffff, 1.9); key.position.set(2.6, 3.4, 4.0); scene.add(key);
   /* ombre morbide: danno corpo al colletto, ai capelli e alla mascella */
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* la mappa d'ombra si rigenera solo quando lo chiediamo (needsUpdate), non a ogni render */
+  renderer.shadowMap.autoUpdate = false;
   key.castShadow = true; key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0006; key.shadow.normalBias = 0.03; key.shadow.radius = 3;
   Object.assign(key.shadow.camera, { left: -3.2, right: 3.2, top: 3, bottom: -4.2, near: 0.5, far: 14 }); key.shadow.camera.updateProjectionMatrix();
   const rim = new THREE.DirectionalLight(0xffb28a, 0.9); rim.position.set(-3.5, 1.2, -2.5); scene.add(rim);
@@ -403,12 +405,17 @@ export function createAvatar(canvas, { framing = 'hero' } = {}) {
   const st = {
     yaw: 0, pitch: 0, tYaw: 0, tPitch: 0, pointer: { x: 0, y: 0, on: 0 }, time: 0,
     nextBlink: 2 + Math.random() * 3, blink: -1, wave: -1, scale: 1, w: 1, h: 1, extraYaw: 0,
-    sincePointer: 10, nextAct: 5, browT: 0, tiltT: 0, hideOrbiter: false
+    sincePointer: 10, nextAct: 5, browT: 0, tiltT: 0, hideOrbiter: false,
+    /* gestione dei render: force = il prossimo fotogramma va disegnato di sicuro; measure = dimensioni da rileggere */
+    force: true, measure: false, rendered: false, lastNow: -1, lastRapid: -10, prevIdle: true, tick: 0, shadowTick: 0
   };
 
+  /* legge le dimensioni del canvas (forza il layout): solo all'avvio e quando il ResizeObserver segnala un cambio */
   function resize() {
+    st.measure = false;
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    if (w === st.w && h === st.h) return;
+    if (w === st.w && h === st.h) return false;
+    st.force = true;
     st.w = w; st.h = h;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -421,13 +428,26 @@ export function createAvatar(canvas, { framing = 'hero' } = {}) {
     camera.position.set(0, cy + 0.15, dist);
     camera.lookAt(0, cy, 0);
     camera.updateProjectionMatrix();
+    return true;
   }
   resize();
+  /* il ResizeObserver scatta dopo il layout e prima della pittura: se la misura cambia ridisegniamo subito,
+     perché setSize svuota la tela e fino al fotogramma successivo si vedrebbe vuota o stirata */
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      if (resize() && st.rendered) { renderer.shadowMap.needsUpdate = true; renderer.render(scene, camera); }
+    }).observe(canvas);
+  } else st.measure = true;                                          /* senza ResizeObserver: si rilegge a ogni frame, come prima */
 
   const ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
   function frame(now, dt) {
-    resize();
+    if (st.measure) resize();
+    /* dopo una pausa (sezione fuori vista, scheda in background) o con dt nullo (riscaldamento) si ridisegna di sicuro */
+    if (dt <= 0 || (typeof now === 'number' && st.lastNow >= 0 && now - st.lastNow > 120)) st.force = true;
+    if (typeof now === 'number') st.lastNow = now;
+    const prevYaw = st.yaw, prevPitch = st.pitch;
+    const activeBefore = st.blink >= 0 || st.wave >= 0 || st.browT > 0 || st.tiltT > 0;
     st.time += dt;
     const t = st.time;
     let idleYaw = Math.sin(t * 0.55) * 0.10 + Math.sin(t * 0.23) * 0.06;
@@ -503,15 +523,30 @@ export function createAvatar(canvas, { framing = 'hero' } = {}) {
       R.shoulder.rotation.z = R.restZ + Math.sin(t * 1.3) * 0.015;
       L.shoulder.rotation.z = L.restZ - Math.sin(t * 1.3 + 1) * 0.015;
     }
+    /* Render a riposo: se non c'è nulla di rapido (battito, saluto, sopracciglia, inclinazione, puntatore in movimento,
+       testa che si sposta in fretta, aeroplanino in vista) basta un fotogramma su due; lo stato è già avanzato col dt reale.
+       Una breve coda dopo l'ultima azione rapida evita di fermarsi prima dell'ultima posa. */
+    const activeAfter = st.blink >= 0 || st.wave >= 0 || st.browT > 0 || st.tiltT > 0;
+    const speed = dt > 0 ? Math.max(Math.abs(st.yaw - prevYaw), Math.abs(st.pitch - prevPitch)) / dt : 0;
+    const rapid = activeBefore || activeAfter || st.sincePointer < 0.6 || speed > 0.15 || idle !== st.prevIdle || (orbiter && !st.hideOrbiter);
+    st.prevIdle = idle;
+    if (rapid) st.lastRapid = t;
+    const calm = t - st.lastRapid > 0.25;
+    let draw = st.force || !calm || !st.rendered;
+    if (!draw) { st.tick ^= 1; draw = st.tick === 1; }
+    if (!draw) return;
+    /* ombre: a ogni render se qualcosa si muove in fretta o c'è un evento, a riposo una su tre */
+    renderer.shadowMap.needsUpdate = st.force || !calm || !st.rendered || ++st.shadowTick % 3 === 0;
+    st.force = false; st.rendered = true;
     renderer.render(scene, camera);
   }
 
   return {
     frame,
     setPointer(nx, ny, on = 1) { st.pointer.x = THREE.MathUtils.clamp(nx, -1, 1); st.pointer.y = THREE.MathUtils.clamp(ny, -1, 1); st.pointer.on += (on - st.pointer.on) * 0.5; st.sincePointer = 0; },
-    setOrbiterVisible(v) { st.hideOrbiter = !v; },
-    releasePointer() { st.pointer.on = 0; },
-    wave() { if (st.wave < 0) st.wave = 0; },
+    setOrbiterVisible(v) { if (st.hideOrbiter === v) st.force = true; st.hideOrbiter = !v; },
+    releasePointer() { st.pointer.on = 0; st.force = true; },
+    wave() { if (st.wave < 0) st.wave = 0; st.force = true; },
     resize,
     renderer, scene, character: c
   };

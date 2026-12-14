@@ -132,12 +132,24 @@ export function createField(canvas) {
   };
   const trailBuf = new Float32Array(TRAIL * 2), radiusBuf = new Float32Array(TRAIL);
 
+  /* Il disegno costa: è uno shader su tutto lo schermo. A ogni fotogramma si fa solo mentre qualcosa si muove
+     davvero: il quadro della hero, il passaggio fra tema chiaro e scuro, la scia del cursore. Altrimenti cambia
+     soltanto la deriva delle linee, pochi pixel al secondo: bastano 30 disegni al secondo, e 12 quando la
+     finestra è tutta dentro un pannello pieno e dello sfondo restano due strisce ai lati. Tra un disegno e
+     l'altro la tela continua a mostrare l'ultimo fotogramma. Il tempo e le molle avanzano comunque a ogni
+     chiamata, così nulla rallenta né salta. */
+  const IDLE_MS = 1000 / 30 - 2, COVERED_MS = 1000 / 12 - 2;
+  let lastDraw = -1e9, drawnRect = '', force = true, covered = false;
+
   const vw = () => document.documentElement.clientWidth || innerWidth;
   const vh = () => document.documentElement.clientHeight || innerHeight;
   function resize() {
-    state.dpr = Math.min(window.devicePixelRatio || 1, 1.25);
-    state.cw = vw(); state.ch = vh();
-    state.w = Math.round(state.cw * state.dpr); state.h = Math.round(state.ch * state.dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.25), cw = vw(), ch = vh();
+    const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+    /* stesse misure: niente da rifare. Riassegnare larghezza e altezza svuota la tela e la fa riallocare, e sui
+       telefoni l'evento arriva di continuo mentre si scorre (la barra del browser che entra ed esce) */
+    if (w === state.w && h === state.h && cw === state.cw && ch === state.ch) return;
+    state.dpr = dpr; state.cw = cw; state.ch = ch; state.w = w; state.h = h; force = true;
     canvas.width = state.w; canvas.height = state.h;
     canvas.style.width = state.cw + 'px'; canvas.style.height = state.ch + 'px';
     gl.viewport(0, 0, state.w, state.h);
@@ -179,11 +191,18 @@ export function createField(canvas) {
     m.on += (m.ton - m.on) * (1 - Math.exp(-dt * 3));
     state.theme += (state.themeTarget - state.theme) * (1 - Math.exp(-dt * 4));
 
+    const r = state.rect, tail = state.trail[TRAIL - 1];
+    const rectKey = r.on ? `${r.x}|${r.y}|${r.w}|${r.h}|${r.r}` : '';
+    const themeMoving = Math.abs(state.themeTarget - state.theme) > 0.002;
+    const cursorMoving = (m.on > 0.01 || m.ton > 0) && (Math.abs(m.ton - m.on) > 0.01 || Math.abs(h.vx) + Math.abs(h.vy) > 2
+      || Math.abs(m.tx - h.x) + Math.abs(m.ty - h.y) > 0.5 || Math.abs(tail.x - h.x) + Math.abs(tail.y - h.y) > 0.5);
+    if (!(force || rectKey !== drawnRect || themeMoving || cursorMoving) && now - lastDraw < (covered ? COVERED_MS : IDLE_MS)) return;
+    force = false; lastDraw = now; drawnRect = rectKey;
+
     gl.uniform1f(U.u_time, state.time);
     gl.uniform2fv(U.u_trail, trailBuf);
     gl.uniform1fv(U.u_trailR, radiusBuf);
     gl.uniform1f(U.u_cursorOn, m.on);
-    const r = state.rect;
     gl.uniform4f(U.u_rect, r.x * state.dpr, (state.ch - r.y - r.h) * state.dpr, r.w * state.dpr, r.h * state.dpr);
     gl.uniform1f(U.u_radius, r.r * state.dpr);
     gl.uniform1f(U.u_rectOn, r.on);
@@ -195,6 +214,8 @@ export function createField(canvas) {
     frame,
     setRect(x, y, w, h, radius, on = 1) { Object.assign(state.rect, { x, y, w, h, r: radius, on }); },
     setTheme(dark) { state.themeTarget = dark ? 1 : 0; },
+    /* la finestra è tutta dentro un pannello pieno (Progetti, Maske Racing, Competenze, Lingue): vedi sopra */
+    setCovered(v) { covered = !!v; },
     get theme() { return state.themeTarget; },
     _debug: { gl, prog, U, state }
   };

@@ -29,7 +29,15 @@ history.scrollRestoration = 'manual';
 /* Solo telefoni e tablet: quando la barra del browser compare o sparisce la finestra cambia
    altezza, e ScrollTrigger ricalcolava ogni sezione pinnata a metà scroll (i "salti").
    Si ignora quel ridimensionamento; su PC non cambia nulla. */
-if (matchMedia('(hover: none) and (pointer: coarse)').matches) ScrollTrigger.config({ ignoreMobileResize: true });
+if (matchMedia('(hover: none) and (pointer: coarse)').matches) {
+  ScrollTrigger.config({ ignoreMobileResize: true });
+  /* Rete di sicurezza per la rotazione: con quel filtro ScrollTrigger può non rimisurare quando il telefono viene girato e
+     poi rimesso com'era, e tutte le sezioni legate allo scroll restavano con le misure dell'altro verso. Se, a finestra
+     ferma, la larghezza non è più quella dell'ultima misura, si rimisura. La sola altezza (barre del browser) non conta. */
+  let measuredW = innerWidth, turnT = 0;
+  ScrollTrigger.addEventListener('refresh', () => { measuredW = innerWidth; });
+  addEventListener('resize', () => { clearTimeout(turnT); turnT = setTimeout(() => { if (innerWidth !== measuredW) ScrollTrigger.refresh(); }, 450); });
+}
 
 /* --- lingua (?lang=en forza la lingua, utile per i test) --- */
 const params = new URLSearchParams(location.search);
@@ -192,6 +200,9 @@ onLanguageChange((lang) => {
   languages?.refresh(lang);
   medium?.setLanguage(lang);
   racing?.refresh();
+  /* i testi cambiano lunghezza: le scene che tengono in memoria le misure le rifanno */
+  objects?.measure?.();
+  flight?.measure?.();
 });
 
 /* --- visibilità: rendiamo solo ciò che si vede --- */
@@ -202,21 +213,41 @@ const isVisible = (el) => visible.get(el) !== false;
 const heroEl = document.querySelector('[data-hero]');
 const footerEl = document.querySelector('[data-footer]');
 
+/* Le animazioni CSS infinite (pallini che pulsano) si fermano nelle sezioni lontane dallo schermo: vedi .is-away nel CSS */
+const awayIo = new IntersectionObserver((entries) => entries.forEach((e) => e.target.classList.toggle('is-away', !e.isIntersecting)), { rootMargin: '25% 0px' });
+document.querySelectorAll('main > section, footer').forEach((el) => awayIo.observe(el));
+
 /* --- ciclo unico --- */
-let last = performance.now(), t = 0;
+/* interruttori della diagnosi (?diag): di norma sono tutti spenti e non costano nulla */
+const off = { field: false, scenes: false };
+let last = performance.now(), t = 0, due = 0;
+const STEP = 1000 / 60;
 function loop(now) {
   requestAnimationFrame(loop);
+  /* Sugli schermi a 120 o 144 Hz (iPhone e iPad Pro, MacBook Pro, monitor veloci) il ciclo girerebbe due volte
+     e più al secondo del necessario, e con lui tutte le scene 3D: qui si lavora al più 60 volte al secondo.
+     Lo scroll e i testi non passano da qui (li muove il ticker di GSAP) e restano alla cadenza dello schermo.
+     Si esce prima di aggiornare `last`: il tempo saltato si somma nel dt del giro dopo, niente rallenta. */
+  if (now + 1 < due) return;
+  due = Math.max(due + STEP, now - STEP * 0.5);
   /* mai negativo: se l'avvio è lento il primo fotogramma può avere un orario precedente a `last`,
      e un tempo negativo mandava in tilt le animazioni (la testa dell'avatar partiva ruotando a caso) */
   const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;
   t += dt;
   /* a menu aperto la pagina sta sotto il pannello: le scene si fermano, il menu resta fluido */
   if (menu.isCovering?.()) return;
-  field?.frame(now);
-  scroll.marqueeFrame(dt, lenis.velocity || 0);
-  if (avatar && isVisible(heroEl) && scroll.heroProgress() < 1) { avatar.setOrbiterVisible(scroll.heroProgress() < 0.1); avatar.frame(now, dt); }
-  if (objects && isVisible(grid)) objects.frame(now, dt, t);
-  else objects?.frame(now, dt, t); /* la scheda di dettaglio può essere aperta ovunque */
+  if (!off.field) field?.frame(now);
+  if (off.scenes) return;
+  const heroOn = isVisible(heroEl);
+  if (heroOn) scroll.marqueeFrame(dt, lenis.velocity || 0);
+  /* da 0.86 in poi il quadro con l'avatar è già uscito dall'alto (vedi updateHero in scroll.js): non c'è nulla da disegnare */
+  if (avatar && heroOn && scroll.heroProgress() < 0.87) { avatar.setOrbiterVisible(scroll.heroProgress() < 0.1); avatar.frame(now, dt); }
+  /* la scheda di dettaglio può essere aperta ovunque: il suo oggetto si disegna per primo, poi la griglia se si vede */
+  if (objects?.hasDialog()) objects.frameDialog(now, dt, t);
+  if (objects && isVisible(grid)) objects.frameGrid(now, dt, t);
+  /* a scheda aperta la pagina sta sotto un velo scuro e sfocato: le altre scene restano ferme sull'ultimo fotogramma.
+     La griglia no: divide la tela con l'oggetto della scheda, che la ripulisce a ogni giro, e va ridisegnata */
+  if (dialog.isOpen()) return;
   if (flight && isVisible(expSection)) flight.frame(now, dt);
   fan?.frame(now);
   if (education && isVisible(eduSection)) education.frame(now, dt);
@@ -276,3 +307,7 @@ document.querySelectorAll('img').forEach((img) => {
 addEventListener('load', () => ScrollTrigger.refresh());
 
 window.AG = { field, avatar, footerAvatar, objects, flight, education, fan, lenis, scroll, menu, dialog, racing };
+/* Diagnosi delle prestazioni: con ?diag in fondo all'indirizzo compare un pannello che misura i fotogrammi al
+   secondo e permette di spegnere uno strato alla volta. ?nome=semplice accende solo il nome senza finestra. */
+if (params.get('nome') === 'semplice') document.documentElement.classList.add('lk-plain');
+if (params.has('diag')) import('./diag.js').then((m) => m.initDiag({ lenis, off })).catch(() => {});

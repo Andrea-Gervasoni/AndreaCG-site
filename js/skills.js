@@ -65,6 +65,11 @@ export function createSkills({ ScrollTrigger, reduced }) {
   const arts = cards.map((c, i) => { const g = buildArt(c.querySelector('.deck-art'), i); measure(g); return g; });
   const fine = matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+  /* ultimi valori scritti per carta: se non cambiano non si tocca lo stile (niente invalidazioni inutili) */
+  const wrote = cards.map(() => ({ tf: '', op: '', shade: '' }));
+  /* l'ordine di impilamento non dipende dallo scroll: una volta sola */
+  cards.forEach((card, i) => { card.style.zIndex = String(100 - i); });
+
   const st = { target: 0, p: 0, drawn: -1, front: -1, visible: false, tx: 0, ty: 0, x: 0, y: 0 };
   /* ogni carta resta ferma per un tratto prima di partire: il tempo di leggerla */
   const dwell = (t) => { const i = Math.floor(t), f = t - i, u = Math.min(1, Math.max(0, (f - 0.22) / 0.56)); return i + u * u * (3 - 2 * u); };
@@ -88,10 +93,10 @@ export function createSkills({ ScrollTrigger, reduced }) {
         shade = Math.min(0.55, depth * 0.2);
         op = d > 3.2 ? 0 : 1;
       }
-      card.style.transform = tf;
-      card.style.opacity = op.toFixed(3);
-      card.style.setProperty('--shade', shade.toFixed(3));
-      card.style.zIndex = String(100 - i);
+      const w = wrote[i], ops = op.toFixed(3), shs = shade.toFixed(2);
+      if (tf !== w.tf) { w.tf = tf; card.style.transform = tf; }
+      if (ops !== w.op) { w.op = ops; card.style.opacity = ops; }
+      if (shs !== w.shade) { w.shade = shs; card.style.setProperty('--shade', shs); }
     });
     const front = Math.min(N - 1, Math.round(t));
     if (front !== st.front) {

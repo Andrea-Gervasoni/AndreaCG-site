@@ -56,7 +56,9 @@ function createScreen() {
   const photo = new Image(); let photoOk = false;
   photo.onload = () => { photoOk = true; dirty = true; };
   photo.src = 'assets/andrea-s.webp';
-  let dirty = true, lastKey = '';
+  let dirty = true, lastKey = '', lastUp = -1e9;
+  /* il caricamento della texture è la parte cara: al più ~30 volte al secondo (a meno di richieste esplicite) */
+  const UP_GAP = 30;
   const SANS = '"Mona Sans", "Helvetica Neue", Arial, sans-serif', SERIF = 'Georgia, "Times New Roman", serif', DISPLAY = '"Instrument Serif", Georgia, serif';
   const INK = '#242424', GREY = '#6b6b6b', LINE = '#f0f0f0', SKEL = '#ececec';
 
@@ -180,10 +182,14 @@ function createScreen() {
   }
 
   /* s: { power, mode, titleN, bodyN, caret, published, cur: {x, y, click} | null } */
-  function draw(s, lang) {
-    const key = [lang, s.power.toFixed(2), s.mode, s.titleN, s.bodyN, s.caret, s.published.toFixed(2), s.cur ? `${s.cur.x | 0},${s.cur.y | 0},${s.cur.click.toFixed(2)}` : '-', photoOk].join('|');
+  function draw(s, lang, now = 1e12) {
+    /* il cursore di testo si vede solo nell'editor prima della pubblicazione: altrove il lampeggio non è una novità */
+    const caretShown = s.mode !== 'profile' && !s.published;
+    const key = [lang, s.power.toFixed(2), s.mode, s.titleN, s.bodyN, caretShown ? s.caret : '-', s.published.toFixed(2), s.cur ? `${s.cur.x | 0},${s.cur.y | 0},${s.cur.click.toFixed(2)}` : '-', photoOk].join('|');
     if (key === lastKey && !dirty) return;
-    lastKey = key; dirty = false;
+    /* primo fotogramma, lingua, immagine/font (dirty): subito; il resto rispetta il ritmo, e al prossimo giro si rimette in pari */
+    if (!dirty && now - lastUp < UP_GAP) return;
+    lastKey = key; dirty = false; lastUp = now;
     ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H);
     if (s.mode === 'profile') profile(); else editor(s.titleN, s.bodyN, s.caret, s.published);
     if (s.cur) cursor(s.cur.x, s.cur.y, s.cur.click);
@@ -301,19 +307,23 @@ export function createMedium({ section, canvas, ScrollTrigger, reduced }) {
   }
 
   /* inquadratura: il portatile intero in ogni formato */
-  let cw = 0, ch = 0;
+  let cw = 0, ch = 0, sizeDirty = true;
+  /* le misure si rileggono solo quando la tela cambia davvero dimensione, non a ogni fotogramma */
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => { sizeDirty = true; }).observe(canvas);
+  else addEventListener('resize', () => { sizeDirty = true; });
   function resize() {
+    sizeDirty = false;
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || (w === cw && h === ch)) return;
     cw = w; ch = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
   }
 
   function frame(now, dt) {
-    resize();
+    if (sizeDirty || !cw) resize();
     if (!cw) return;
     const time = now / 1000;
     const s = screenState(time);
-    screen.draw(s, lang);
+    screen.draw(s, lang, now);
     /* i tasti delle lettere appena battute si abbassano (e si accendono d'arancio) */
     if (s.typed !== typedPrev) {
       const added = s.typed.startsWith(typedPrev) ? s.typed.slice(typedPrev.length) : '';

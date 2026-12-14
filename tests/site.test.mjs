@@ -103,10 +103,12 @@ test('menu e volo: le soglie scritte nel JS sono le stesse del CSS', () => {
   const menu = readFileSync(new URL('js/menu.js', root), 'utf8');
   /* schermi stretti o bassi, estremi compresi */
   assert.ok(css.includes('@media (max-width: 860px), (max-height: 560px)'));
-  assert.ok(flight.includes('st.narrow = w <= 860 || h <= 560;'), 'flight.js e CSS non sono d’accordo su che cos’è uno schermo stretto');
+  /* il JS chiede al browser le stesse identiche soglie (matchMedia): la larghezza della tela non conta la barra di scorrimento */
+  assert.ok(flight.includes("const mqNarrow = matchMedia('(max-width: 860px), (max-height: 560px)');") && flight.includes('const narrow = mqNarrow.matches, side = mqSide.matches;'), 'flight.js e CSS non sono d’accordo su che cos’è uno schermo stretto');
+  assert.ok(!/st\.narrow = w <=|st\.side = \(h <=/.test(flight), 'le soglie non si ricalcolano dalla larghezza della tela');
   /* scheda a destra su schermi bassi e larghi */
   assert.ok(css.includes('@media (max-height: 500px) and (min-width: 560px), (max-height: 560px) and (min-width: 700px)'));
-  assert.ok(flight.includes('st.side = (h <= 500 && w >= 560) || (h <= 560 && w >= 700);'), 'flight.js e CSS non sono d’accordo su quando la scheda va a destra');
+  assert.ok(flight.includes("const mqSide = matchMedia('(max-height: 500px) and (min-width: 560px), (max-height: 560px) and (min-width: 700px)');"), 'flight.js e CSS non sono d’accordo su quando la scheda va a destra');
   /* il blocco dello scroll non deve più spostare la pagina */
   const main = readFileSync(new URL('js/main.js', root), 'utf8');
   assert.ok(css.includes('html.is-scroll-locked { overflow: hidden;'));
@@ -198,3 +200,110 @@ test('nessun riferimento ai file della vecchia versione', () => {
   assert.ok(!/portrait\.js|liquid-glass\.js|chapters\.js|content\.js/.test(html));
   assert.ok(!existsSync(fileURLToPath(new URL('_old', root))), 'la cartella _old va rimossa prima della pubblicazione');
 });
+
+test('prestazioni: lo sfondo si ridisegna solo quando serve e il ciclo non supera i 60 giri al secondo', () => {
+  const rd = (f) => readFileSync(new URL(f, root), 'utf8');
+  const field = rd('js/field.js'), main = rd('js/main.js'), scr = rd('js/scroll.js'), css = rd('css/style.css');
+  /* sfondo: a ogni fotogramma solo se si muove il quadro, il tema o la scia; altrimenti 30 (o 12) disegni al secondo */
+  assert.match(field, /const IDLE_MS = 1000 \/ 30 - 2, COVERED_MS = 1000 \/ 12 - 2;/);
+  assert.match(field, /if \(!\(force \|\| rectKey !== drawnRect \|\| themeMoving \|\| cursorMoving\) && now - lastDraw < \(covered \? COVERED_MS : IDLE_MS\)\) return;/);
+  assert.ok(field.indexOf('now - lastDraw <') < field.indexOf('gl.drawArrays(gl.TRIANGLES, 0, 3);'), 'il controllo deve venire prima del disegno');
+  assert.ok(field.includes('if (w === state.w && h === state.h && cw === state.cw && ch === state.ch) return;'), 'ridimensionare con le stesse misure svuota la tela per niente');
+  assert.ok(field.includes('setCovered(v) { covered = !!v; }') && scr.includes("document.querySelectorAll('.projects, .section.racing, .section.skills, .section.languages')"));
+  for (const sel of ['class="section projects"', 'class="section racing"', 'class="section skills"', 'class="section languages"']) assert.ok(html.includes(sel), `pannello pieno non trovato: ${sel}`);
+  /* ciclo: al più 60 volte al secondo, e il tempo saltato non si perde (si esce prima di aggiornare last) */
+  assert.ok(main.includes('if (now + 1 < due) return;') && main.includes('due = Math.max(due + STEP, now - STEP * 0.5);'));
+  assert.ok(main.indexOf('if (now + 1 < due) return;') < main.indexOf('const dt = Math.min(0.05, Math.max(0, (now - last) / 1000)); last = now;'));
+  /* le soglie del tema non si rimisurano a ogni passo di scroll, e l'attributo della barra si scrive solo se cambia */
+  assert.ok(scr.includes('if (performance.now() - themeMeasured > 500) measureTheme();') && scr.includes("ScrollTrigger.addEventListener('refresh', staleTheme);"));
+  assert.ok(scr.includes('if (v !== onDark) { onDark = v; topbar.dataset.onDark = v; }'));
+  assert.ok(!/offsetParent/.test(scr) && scr.includes('if (!tr.half) tr.half = tr.el.scrollWidth / 2;'), 'il marquee non deve leggere il layout a ogni fotogramma');
+  /* la grana non usa più la fusione (nero moltiplicato = nero steso sopra) */
+  const grain = css.match(/\n\.grain \{[^}]*\}/)[0];
+  assert.ok(!/mix-blend-mode/.test(grain) && /inset: -10%/.test(grain));
+  assert.ok(css.includes('body[data-theme="dark"] .grain { display: none; }'));
+  assert.ok(css.includes('.is-away, .is-away *, .is-away *::before, .is-away *::after { animation-play-state: paused !important; }') && main.includes("classList.toggle('is-away', !e.isIntersecting)"));
+});
+
+test('diagnosi: il pannello si carica solo con ?diag e gli interruttori sono spenti di norma', () => {
+  const rd = (f) => readFileSync(new URL(f, root), 'utf8');
+  const main = rd('js/main.js'), diag = rd('js/diag.js'), css = rd('css/style.css');
+  assert.ok(!/diag\.js/.test(html), 'la diagnosi non va caricata dalla pagina');
+  assert.ok(main.includes("if (params.has('diag')) import('./diag.js').then((m) => m.initDiag({ lenis, off })).catch(() => {});"));
+  assert.ok(!/^import [^\n]*diag/m.test(main), 'la diagnosi va importata solo su richiesta');
+  assert.ok(main.includes('const off = { field: false, scenes: false };'));
+  assert.ok(diag.includes('export function initDiag({ lenis, off })'));
+  /* il nome semplice è solo per la diagnosi: la regola esiste ma nessuno la accende di norma */
+  assert.ok(css.includes('html.lk-plain .lockup-ink {') && !/class="[^"]*lk-plain/.test(html));
+  assert.ok(main.includes("if (params.get('nome') === 'semplice') document.documentElement.classList.add('lk-plain');"));
+});
+
+test('prestazioni: le scene 3D disegnano solo quando serve, senza togliere nulla a chi legge con uno screen reader', () => {
+  const rd = (f) => readFileSync(new URL(f, root), 'utf8');
+  const main = rd('js/main.js'), avatar = rd('js/avatar.js'), edu = rd('js/education.js'), objects = rd('js/objects.js');
+  const flight = rd('js/flight.js'), medium = rd('js/medium.js'), carousel = rd('js/carousel.js'), css = rd('css/style.css');
+  /* ombre: si rigenerano solo su richiesta, e chi le spegne le deve anche richiedere */
+  for (const [nome, src] of [['avatar', avatar], ['education', edu]]) {
+    assert.ok(src.includes('renderer.shadowMap.autoUpdate = false;'), `${nome}: ombre su richiesta`);
+    assert.ok(/renderer\.shadowMap\.needsUpdate = /.test(src), `${nome}: senza needsUpdate le ombre resterebbero ferme`);
+  }
+  /* la pila dei libri si ridisegna solo se cambia la firma dello stato; dopo un ridimensionamento disegna subito */
+  assert.ok(edu.includes('if (changed) { lastSig.set(sig); draw(); }'));
+  assert.ok(edu.includes('new ResizeObserver(() => { if (resize() && st.rendered) { placeCamera(); draw(); } }).observe(canvas);'));
+  /* il reticolo del Formularium nasce una volta sola e segue la superficie: niente geometria nuova a ogni giro */
+  assert.ok(objects.includes("wireGeo.setAttribute('position', surf.attributes.position);") && objects.includes('wire.frustumCulled = false;'));
+  assert.equal((objects.match(/new THREE\.WireframeGeometry/g) || []).length, 0);
+  /* il ciclo: prima l'oggetto della scheda, poi la griglia (che divide la tela con lui), poi il resto solo a scheda chiusa */
+  const iDlg = main.indexOf('if (objects?.hasDialog()) objects.frameDialog(now, dt, t);');
+  const iGrid = main.indexOf('if (objects && isVisible(grid)) objects.frameGrid(now, dt, t);');
+  const iStop = main.indexOf('if (dialog.isOpen()) return;');
+  const iFlight = main.indexOf('if (flight && isVisible(expSection)) flight.frame(now, dt);');
+  assert.ok(iDlg > 0 && iDlg < iGrid && iGrid < iStop && iStop < iFlight, 'ordine del ciclo: scheda, griglia, pausa, altre scene');
+  assert.ok(main.includes('objects?.measure?.();') && main.includes('flight?.measure?.();'), 'al cambio lingua le misure in memoria vanno rifatte');
+  /* le schede del volo fuori scena perdono solo la sfocatura: restano nel documento per tastiera e lettori di schermo */
+  assert.ok(flight.includes("el.classList.toggle('is-off', hide);") && css.includes('.xcard.is-off { -webkit-backdrop-filter: none; backdrop-filter: none; }'));
+  assert.ok(!/style\.visibility/.test(flight) && !/style\.visibility/.test(carousel), 'niente visibility:hidden su schede e foto: sparirebbero dai lettori di schermo');
+  /* lo schermo del portatile: al più una trentina di invii di texture al secondo */
+  assert.ok(medium.includes('if (!dirty && now - lastUp < UP_GAP) return;'));
+  /* l'anello di attesa del carosello avanza al millesimo come prima, ma si scrive solo se cambia */
+  assert.ok(carousel.includes("if (step !== tStep) { tStep = step; next.style.setProperty('--t', step); }"));
+});
+
+test('esperienze su telefono: regia propria in verticale, senza toccare il computer', () => {
+  const rd = (f) => readFileSync(new URL(f, root), 'utf8');
+  const flight = rd('js/flight.js'), css = rd('css/style.css');
+  /* la classe la mette flight.js con le sue stesse soglie: CSS e regia non possono divergere */
+  assert.ok(flight.includes('const tall = narrow && !side && (h > 560 || h >= w);') && flight.includes("section.classList.toggle('is-tall', tall);"));
+  /* computer e telefono in orizzontale: camera e campo visivo di prima */
+  assert.ok(flight.includes('const lateral = 1.15, backD = 4.2, upD = 2.5, lookDown = -0.2;') && flight.includes('camera.fov = tall ? TALL.fov : 38;'));
+  /* lo spostamento della proiezione si toglie quando si esce dalla regia del telefono, insieme agli stili scritti sull'intestazione */
+  assert.ok(flight.includes('camera.setViewOffset(st.w, st.h, 0, offY, st.w, st.h)') && flight.includes('camera.clearViewOffset()'));
+  assert.ok(flight.includes("[kicker, headTitle, headLead, legend].forEach((el) => { if (el) { el.style.transform = ''; el.style.opacity = ''; } });"));
+  /* le bandierine tornano sulla rotta fuori dal telefono */
+  assert.ok(flight.includes('m.group.position.copy(STOPS[i]); if (tall) m.group.position.add(m.out);'));
+  /* l'ultima didascalia resta fino alla fine: niente schermo vuoto in fondo al volo */
+  assert.ok(flight.includes('const hold = tall && i === markers.length - 1 && u > m.u;'));
+  /* tra due tappe la didascalia si spegne del tutto prima che subentri l'altra: nessun cambio di colpo a metà strada */
+  assert.ok(flight.includes('const gate = nb ? 1 - smooth(0.34, 0.5, dU / Math.abs(nb.u - m.u)) : 1;') && flight.includes('(1 - smooth(du(2.64), du(5.87), dU)) * gate'));
+  /* la didascalia non ha vetro: nessuna sfocatura sopra la tela su telefono, e tutto il testo resta nel documento */
+  const tallRules = css.split('\n').filter((l) => l.includes('.experience.is-tall'));
+  assert.ok(tallRules.length >= 8 && css.includes('background: #fbfaf6; -webkit-backdrop-filter: none; backdrop-filter: none;'));
+  assert.ok(!tallRules.some((l) => /blur\(|display:\s*none|visibility/.test(l)), 'su telefono niente sfocature e niente testo nascosto nelle didascalie');
+  /* sei tacche sulla barra, una per tappa, messe dal codice nei punti in cui l'aereo ci arriva */
+  assert.ok(flight.includes("box.className = 'exp-ticks';") && css.includes('.exp-ticks b.is-on { background: var(--accent); opacity: 1; }'));
+  assert.ok(flight.includes("setAttribute('data-of', String(cards.length).padStart(2, '0'))") && css.includes('content: " / " attr(data-of);'));
+  /* fine del volo: l'aereo si allontana piano e resta in cielo, la sesta bandierina resta accesa; le bandierine lontane
+     sfumano sotto la barra in alto invece di passare dietro al nome */
+  assert.ok(flight.includes('if (st.tall && targetU > lastU) targetU = lastU + (targetU - lastU) * TALL.leave;') && flight.includes('const near = hold ? 1 : 1 - smooth(du(1.17), du(4.4), Math.abs(u - m.u));'));
+  assert.ok(flight.includes('(tall ? smooth(st.top1 - 34, st.top1 + 22, my) : 1)') && flight.includes('const maxRoll = st.tall ? TALL.roll : 0.9;'));
+  /* schermi bassi: didascalia più raccolta e, se non basta, camera che arretra poco; mai testo tolto */
+  assert.ok(css.includes('@media (max-height: 620px) {\n  .experience.is-tall .xcard { padding: 12px 16px 13px; gap: 4px 12px; }') && flight.includes('st.ppu = Math.max(ppu0 / 1.18, Math.min(ppu0, (bot1 - 12 - (top1 + 44)) / unit));'));
+  /* «riduci movimento»: il titolo sfuma lo stesso (il CSS lo terrebbe pieno con !important) e non si sposta */
+  assert.ok(flight.includes("const ty = calm ? 0 : -Math.round(28 * smooth(0, 0.035, st.p))") && flight.includes("el.style.setProperty('opacity', String(op), calm ? 'important' : '')"));
+  /* telefono girato e rimesso com'era: lo scroll si rimisura (ScrollTrigger da solo poteva non farlo) */
+  const main = rd('js/main.js');
+  assert.ok(main.includes("ScrollTrigger.addEventListener('refresh', () => { measuredW = innerWidth; });") && main.includes('if (innerWidth !== measuredW) ScrollTrigger.refresh();'));
+  /* su telefono la sezione non ha margine interno: lo scroll del volo coincide con il riquadro fermo */
+  assert.ok(css.includes('.section.experience { padding-block: 0; }'));
+});
+

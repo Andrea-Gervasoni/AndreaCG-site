@@ -222,11 +222,18 @@ export function initTitles() {
      restare invisibile per tutto il fotogramma in cui l'osservatore avrebbe dovuto
      accorgersene. Se un titolo finisce sopra lo schermo senza essere mai comparso,
      lo si mostra comunque invece di lasciarlo bianco per sempre. */
-  addEventListener('scroll', () => {
+  const sweep = () => {
     for (const t of titles) {
       if (played.has(t)) continue;
       if (t.getBoundingClientRect().bottom < 0) { play(t); io.unobserve(t); }
     }
+  };
+  /* i rettangoli si leggono al più ogni ~100 ms, con un'ultima verifica garantita a scroll fermo */
+  let lastSweep = 0, sweepTimer = 0;
+  addEventListener('scroll', () => {
+    const wait = 100 - (performance.now() - lastSweep);
+    if (wait <= 0) { clearTimeout(sweepTimer); sweepTimer = 0; lastSweep = performance.now(); sweep(); }
+    else if (!sweepTimer) sweepTimer = setTimeout(() => { sweepTimer = 0; lastSweep = performance.now(); sweep(); }, wait);
   }, { passive: true });
 
   /* al cambio lingua: ritaglia di nuovo; se già visto, mostra subito lo stato finale (o rigioca se in vista) */

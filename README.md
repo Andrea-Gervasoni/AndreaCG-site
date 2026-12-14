@@ -22,7 +22,8 @@ js/field.js         sfondo: linee di livello + regione colorata che segue il cur
 js/avatar.js        Andrea 3D procedurale (Three.js): testa scolpita, capelli a nastri, saluto
 js/brand.js         firma che si scrive (il nome in alto è il logo del marchio, in index.html)
 js/scroll.js        regia dello scroll: chiusura della hero, tema chiaro/scuro, topbar, parallasse
-js/flight.js        sezione Esperienze: aeroplanino di carta, rotta, tappe che si accendono, schede
+js/flight.js        sezione Esperienze: aeroplanino di carta, rotta, tappe che si accendono, schede (regia a parte su telefono in verticale)
+js/diag.js          pannello di misura, caricato solo con ?diag (fotogrammi al secondo, interruttori, tabella da copiare)
 js/carousel.js      sezione San Diego: carosello a ventaglio (drag, frecce, tastiera, autoplay)
 js/education.js     sezione Formazione: pila di libri veri (dorso curvo, quaderno TKS con logo, certificato Cambridge)
 js/objects.js       oggetti 3D dei progetti (griglia con scissor + scheda di dettaglio)
@@ -58,6 +59,42 @@ node tests/shot.mjs --url http://127.0.0.1:4180/ --w 1440 --h 900 --at 0,700,140
 `shot.mjs` usa il Chrome locale via DevTools Protocol: porta la pagina a posizioni di scroll
 precise e salva PNG. Opzioni: `--mobile true --w 390 --h 844 --dpr 2`, `--lang en`,
 `--reduced true` (prefers-reduced-motion), `--pre "<js>"` per interagire prima dello scatto.
+
+## Prestazioni
+
+Regola: si disegna solo quando serve, e l'aspetto non cambia.
+
+- Un solo ciclo (`js/main.js`): le scene girano a 60 al secondo anche sugli schermi a 120/144 Hz; lo scroll resta alla frequenza dello schermo.
+- Lo sfondo (`js/field.js`) si ridisegna a ogni giro solo quando qualcosa lo cambia (cursore, tema, quadro della hero); altrimenti 30 volte al secondo, 12 quando un pannello opaco lo copre tutto.
+- Avatar, libri e oggetti dei progetti ridisegnano quando il loro stato cambia; le ombre si ricalcolano solo allora (`shadowMap.autoUpdate = false`).
+- Le misure di layout (schede, strisce, slot degli oggetti) si leggono quando il layout cambia (`ResizeObserver`, font, lingua), non a ogni fotogramma; gli stili si scrivono solo se il valore è cambiato.
+- Fuori schermo le animazioni CSS infinite sono in pausa (classe `is-away`); la grana non usa più fusioni.
+- Chi cambia i testi delle schede da codice deve chiamare `objects.measure()` e `flight.measure()` (il cambio lingua lo fa già).
+
+Per misurare su un dispositivo vero: aprire il sito con `?diag` in fondo all'indirizzo. In basso compare un pannello con i fotogrammi
+al secondo e quattro interruttori (nome in alto, vetro, sfondo, scene 3D); «Misura» scorre tutta la pagina in sei configurazioni
+e «Copia» mette la tabella negli appunti. `?nome=semplice` mostra il nome in alto senza la finestra che inverte lo sfondo: serve a
+capire quanto pesa da sola su quel dispositivo.
+
+## Esperienze su telefono
+
+In verticale (telefono e tablet: stato `tall` in `js/flight.js`, classe `.is-tall` sulla sezione) il volo ha una regia sua; computer e
+telefono in orizzontale restano com'erano. Le soglie tra le composizioni sono quelle del CSS e `flight.js` le chiede al browser con le
+stesse parole (`matchMedia`): se cambi un `@media` del volo in `css/style.css`, cambia la stessa stringa in `flight.js` (il test lo controlla).
+
+- Camera: dietro l'aereo, più lontana e più bassa, e guarda lungo la rotta sette unità più avanti: la prossima bandierina è davanti, in
+  alto. La distanza si calcola dallo schermo (l'aereo occupa circa il 29 % della larghezza). Le costanti sono in `TALL`.
+- Le bandierine stanno di fianco alla rotta, all'esterno della curva: l'aereo ci gira attorno e non le copre.
+- L'intestazione sfuma appena si scorre e torna tornando indietro; l'aereo con la sua bandierina cade sempre sopra la didascalia più alta
+  (`measure()` calcola la fascia libera; lo spostamento è nella proiezione, `camera.setViewOffset`, la tela non cambia misura).
+- La scheda è una didascalia di carta in fondo, senza vetro (nessuna sfocatura sopra la tela); numero «04 / 06» e data sulla stessa riga.
+- L'ultima didascalia resta fino alla fine, con la sesta bandierina accesa; l'aereo riparte piano (`TALL.leave`) e a fine volo è ancora
+  in cielo. Le bandierine lontane sfumano quando arrivano sotto la barra in alto, e l'aereo in virata si inclina meno (`TALL.roll`).
+- Sulla barra di avanzamento ci sono sei tacche, una per tappa (anche su computer).
+- Schermi bassi (telefono piccolo, o con le barre del browser aperte: sotto i 620 px di altezza): la didascalia si fa più raccolta, con lo
+  stesso testo, e se ancora non c'è posto la camera arretra fino al 18 %, così l'anello della bandierina resta sopra la didascalia.
+- Tra due tappe la didascalia finisce di spegnersi esattamente a metà strada, dove subentra la successiva (`gate` in `flight.js`):
+  vale per tutte le composizioni e toglie il cambio di colpo che c'era lì. Il resto della dissolvenza è quello di prima.
 
 ## Aggiornare i contenuti
 

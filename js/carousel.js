@@ -124,7 +124,7 @@ export function createFan(root, { lang = 'it', gsap } = {}) {
   stage.addEventListener('wheel', (e) => { if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return; e.preventDefault(); wheelAcc += e.deltaX; if (Math.abs(wheelAcc) > 60) { goTo(Math.round(st.target) + Math.sign(wheelAcc)); wheelAcc = 0; } }, { passive: false });
   root.addEventListener('pointerenter', () => { st.hover = true; }); root.addEventListener('pointerleave', () => { st.hover = false; });
 
-  let last = performance.now(), visible = true;
+  let last = performance.now(), visible = true, tStep = '';
   const io = new IntersectionObserver((en) => { visible = en[0]?.isIntersecting ?? true; }, { threshold: 0.05 });
   io.observe(root);
   function frame(now) {
@@ -142,7 +142,12 @@ export function createFan(root, { lang = 'it', gsap } = {}) {
     /* il ventaglio si inclina un poco nella direzione in cui corre */
     const lean = reduced ? 0 : Math.max(-6, Math.min(6, st.vel * 2.4));
     st.lean += (lean - st.lean) * (1 - Math.exp(-dt * 9));
-    if (next) next.style.setProperty('--t', (reduced || st.hover || st.dragging) ? '0' : Math.min(1, st.idle / AUTO).toFixed(3));
+    /* l'anello di attesa del pulsante: stesso passo di prima (un millesimo), ma si scrive solo quando il valore cambia
+       (col cursore sopra, durante il trascinamento o a movimento ridotto resta a zero e non si tocca più lo stile) */
+    if (next) {
+      const step = (reduced || st.hover || st.dragging) ? '0' : Math.min(1, st.idle / AUTO).toFixed(3);
+      if (step !== tStep) { tStep = step; next.style.setProperty('--t', step); }
+    }
     if (Math.abs(st.pos - st.drawnPos) > 1e-4 || Math.abs(st.lean - st.drawnLean) > 1e-3 || Number.isNaN(st.drawnPos)) layout();
   }
   function relabel(l) { lang = l; cards.forEach((c, i) => { c.querySelector('img').alt = PHOTOS[i][l] || PHOTOS[i].it; }); shown = -1; layout(); }

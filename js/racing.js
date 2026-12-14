@@ -154,7 +154,14 @@ export function createRacing({ section, canvas, reduced = false }) {
     }
   }
 
+  /* le misure si rileggono solo quando la tela cambia dimensione, non a ogni fotogramma */
+  let sizeDirty = true;
+  if (renderer) {
+    if (typeof ResizeObserver === 'function') new ResizeObserver(() => { sizeDirty = true; }).observe(canvas);
+    else addEventListener('resize', () => { sizeDirty = true; });
+  }
   function resize() {
+    sizeDirty = false;
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
     if (w === st.w && h === st.h) return;
     st.w = w; st.h = h;
@@ -195,7 +202,7 @@ export function createRacing({ section, canvas, reduced = false }) {
       else { sh.clock += dt; if (sh.clock > 2.6) { sh.clock = 0; const r = sheet.getBoundingClientRect(); if (r.top < innerHeight && r.bottom > 0) showTab(sh.i + 1); } }
     }
     if (!renderer) return;
-    resize();
+    if (sizeDirty) resize();
     const r = stage.getBoundingClientRect(), vh = innerHeight || 1;
     if (r.bottom < -40 || r.top > vh + 40) return;
     /* 0 quando la scena spunta dal basso, 1 quando esce dall'alto */

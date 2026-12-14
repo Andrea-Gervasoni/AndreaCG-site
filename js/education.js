@@ -51,6 +51,8 @@ function pagesTexture() {
   for (let y = 0; y < 256; y += 2) { ctx.fillStyle = y % 8 ? 'rgba(110,90,60,.16)' : 'rgba(110,90,60,.3)'; ctx.fillRect(0, y, 64, 1); }
   const t = texOf(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
+/* chi disegna la scena viene avvisato quando una texture finisce di caricarsi (la scena è renderizzata solo su richiesta) */
+let onTexReady = null;
 /* copertina del quaderno TKS: arancione con il logo (svg caricato come immagine) */
 function tksCoverTexture() {
   const c = document.createElement('canvas'); c.width = 640; c.height = 448;
@@ -59,7 +61,7 @@ function tksCoverTexture() {
   ctx.fillText('INNOVATOR · 2026 — 2027', 56, 392);
   ctx.fillRect(56, 340, 110, 4);
   const tex = texOf(c);
-  const img = new Image(); img.onload = () => { ctx.save(); ctx.filter = 'brightness(0.1)'; ctx.drawImage(img, 56, 80, 330, 169); ctx.restore(); tex.needsUpdate = true; };
+  const img = new Image(); img.onload = () => { ctx.save(); ctx.filter = 'brightness(0.1)'; ctx.drawImage(img, 56, 80, 330, 169); ctx.restore(); tex.needsUpdate = true; onTexReady?.(); };
   img.src = 'assets/tks-logo.svg';
   return tex;
 }
@@ -131,6 +133,8 @@ export function createEducation({ canvas }) {
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
   renderer.setClearColor(0x000000, 0);
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* l'ombra si rigenera solo nei render effettivi (needsUpdate), non a ogni chiamata */
+  renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
   scene.add(new THREE.HemisphereLight(0xffffff, 0x9a8f80, 0.75));
@@ -176,16 +180,57 @@ export function createEducation({ canvas }) {
   items.push({ obj: ghost, restY: topY + 0.15, rot: 0.02, drop: false });
   const N = items.length;
 
-  const st = { p: 0, w: 0, h: 0, narrow: false, rot: 0, px: 0, py: 0, time: 0, built: -1 };
+  const st = { p: 0, w: 0, h: 0, narrow: false, rot: 0, px: 0, py: 0, time: 0, built: -1, force: true, measure: false, rendered: false, lastNow: -1 };
+  /* legge le dimensioni del canvas (forza il layout): solo all'avvio e quando il ResizeObserver segnala un cambio */
   function resize() {
+    st.measure = false;
     const w = Math.max(1, canvas.clientWidth), h = Math.max(1, canvas.clientHeight);
-    if (w === st.w && h === st.h) return;
-    st.w = w; st.h = h; st.narrow = w < 560 || h < 480;
+    if (w === st.w && h === st.h) return false;
+    st.w = w; st.h = h; st.narrow = w < 560 || h < 480; st.force = true;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    return true;
   }
+  /* inquadratura: la pila gira sul proprio asse, quindi da qualunque lato la si guardi
+     resta dentro un cilindro di raggio R attorno all'asse; basta che la camera inquadri
+     quel cilindro (in larghezza) e l'altezza della pila (in verticale) — non si taglia
+     mai, a qualunque proporzione dello schermo. Un piccolo scarto verso destra lascia
+     spazio al testo senza spingere la pila fuori dal fotogramma. */
+  function placeCamera() {
+    const aspect = st.w / st.h;
+    const fovV = camera.fov * Math.PI / 180;
+    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * aspect);
+    const R = 1.95, halfH = 1.05;
+    const distV = (halfH / Math.tan(fovV / 2)) * 1.1;
+    const distH = (R / Math.tan(fovH / 2)) * 1.12;
+    const dist = Math.max(distV, distH, 3.3);
+    const cy = 0.55 + 0.25 * st.py;
+    const lookX = 0.12;                                            /* prima era 0.3 (0.2 da mobile): spingeva la pila a sinistra */
+    camera.position.set(lookX + 0.12, cy + dist * 0.42, dist * 0.92);
+    camera.lookAt(lookX, 0.55, 0);
+  }
+  resize();
+  function draw() {
+    st.force = false; st.rendered = true;
+    renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
+  }
+  /* il ResizeObserver scatta dopo il layout e prima della pittura: se la misura cambia ridisegniamo subito,
+     perché setSize svuota la tela e fino al fotogramma successivo si vedrebbe vuota o stirata */
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => { if (resize() && st.rendered) { placeCamera(); draw(); } }).observe(canvas);
+  } else st.measure = true;                                          /* senza ResizeObserver: si rilegge a ogni frame, come prima */
+  onTexReady = () => { st.force = true; };
+
+  /* firma dello stato che determina l'immagine (arrotondata a 1e-4): se non cambia non si ridisegna.
+     Nulla qui dipende dal tempo: conta solo lo scroll (p), il puntatore, le molle e le dimensioni. */
+  const sig = new Float64Array(N + 6), lastSig = new Float64Array(N + 6);
+  const q = (v) => Math.round(v * 1e4);
 
   function frame(now, dt) {
-    resize();
+    if (st.measure) resize();
+    /* dopo una pausa (sezione fuori vista, scheda in background) o con dt nullo (riscaldamento) si ridisegna di sicuro */
+    if (dt <= 0 || (typeof now === 'number' && st.lastNow >= 0 && now - st.lastNow > 120)) st.force = true;
+    if (typeof now === 'number') st.lastNow = now;
     st.time += dt;
     const p = st.p;
     let current = 0;
@@ -201,28 +246,17 @@ export function createEducation({ canvas }) {
       if (!it.drop) { it.obj.scale.setScalar(1.03 - 0.03 * k); it.obj.traverse((o) => { if (o.material && o.material.transparent) o.material.opacity = (o.material.map ? 1 : .5) * k; }); }
       it.obj.visible = local > 0.001;
       if (local > 0) current = i;
+      sig[i] = q(it.obj.position.y);
     });
     /* la pila gira piano e segue appena il puntatore */
     const targetRot = -0.42 + p * 0.3 + st.px * 0.14;
     st.rot += (targetRot - st.rot) * (1 - Math.exp(-dt * 4));
     root.rotation.y = st.rot;
-    /* inquadratura: la pila gira sul proprio asse, quindi da qualunque lato la si guardi
-       resta dentro un cilindro di raggio R attorno all'asse; basta che la camera inquadri
-       quel cilindro (in larghezza) e l'altezza della pila (in verticale) — non si taglia
-       mai, a qualunque proporzione dello schermo. Un piccolo scarto verso destra lascia
-       spazio al testo senza spingere la pila fuori dal fotogramma. */
-    const aspect = st.w / st.h;
-    const fovV = camera.fov * Math.PI / 180;
-    const fovH = 2 * Math.atan(Math.tan(fovV / 2) * aspect);
-    const R = 1.95, halfH = 1.05;
-    const distV = (halfH / Math.tan(fovV / 2)) * 1.1;
-    const distH = (R / Math.tan(fovH / 2)) * 1.12;
-    const dist = Math.max(distV, distH, 3.3);
-    const cy = 0.55 + 0.25 * st.py;
-    const lookX = 0.12;                                            /* prima era 0.3 (0.2 da mobile): spingeva la pila a sinistra */
-    camera.position.set(lookX + 0.12, cy + dist * 0.42, dist * 0.92);
-    camera.lookAt(lookX, 0.55, 0);
-    renderer.render(scene, camera);
+    placeCamera();
+    sig[N] = q(p); sig[N + 1] = q(st.rot); sig[N + 2] = q(st.px); sig[N + 3] = q(st.py); sig[N + 4] = st.w; sig[N + 5] = st.h;
+    let changed = st.force || !st.rendered;
+    for (let i = 0; i < sig.length && !changed; i++) if (sig[i] !== lastSig[i]) changed = true;
+    if (changed) { lastSig.set(sig); draw(); }
     if (current !== st.built) { st.built = current; onStep?.(current); }
   }
   let onStep = null;
@@ -230,6 +264,8 @@ export function createEducation({ canvas }) {
     frame,
     setProgress(v) { st.p = clamp01(v); },
     setPointer(nx, ny) { st.px = nx; st.py = ny; },
+    /* forza il prossimo render (per esempio dopo un cambio che la firma non vede) */
+    invalidate() { st.force = true; },
     onStep(fn) { onStep = fn; },
     steps: N,
     resize

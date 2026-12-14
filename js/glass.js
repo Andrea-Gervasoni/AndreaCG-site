@@ -48,16 +48,32 @@ export function initGlass() {
   /* riflesso che segue il cursore */
   let px = -1, py = -1, ticking = false;
   const elements = () => document.querySelectorAll('.glass, .glass-heavy');
+  /* ultimo valore scritto per elemento: ogni scrittura di --mx/--my ridisegna il vetro (e il suo backdrop),
+     quindi si scrive solo se il numero cambia. Lontano dal cursore il valore è bloccato dai limiti, quindi
+     non cambia e non si scrive nulla: lo stesso effetto di "aggiorna solo i vicini", senza congelare un riflesso a metà */
+  const wrote = new WeakMap();
   function update() {
     ticking = false;
-    for (const el of elements()) {
-      const r = el.getBoundingClientRect();
-      if (r.bottom < -200 || r.top > innerHeight + 200 || r.width === 0) continue;
-      const mx = ((px - r.left) / r.width) * 100, my = ((py - r.top) / r.height) * 100;
-      el.style.setProperty('--mx', Math.max(-40, Math.min(140, mx)) + '%');
-      el.style.setProperty('--my', Math.max(-40, Math.min(140, my)) + '%');
-    }
+    /* prima tutte le letture, poi le scritture: niente layout forzato a ogni elemento */
+    const list = [...elements()], rects = list.map((el) => el.getBoundingClientRect());
+    list.forEach((el, i) => {
+      const r = rects[i];
+      if (r.bottom < -200 || r.top > innerHeight + 200 || r.width === 0) return;
+      const mx = Math.max(-40, Math.min(140, ((px - r.left) / r.width) * 100)) + '%';
+      const my = Math.max(-40, Math.min(140, ((py - r.top) / r.height) * 100)) + '%';
+      const w = wrote.get(el);
+      if (w && w.mx === mx && w.my === my) return;
+      wrote.set(el, { mx, my });
+      el.style.setProperty('--mx', mx);
+      el.style.setProperty('--my', my);
+    });
   }
-  addEventListener('pointermove', (e) => { px = e.clientX; py = e.clientY; if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  /* sotto i 2 px di spostamento il riflesso non cambia in modo visibile: si salta */
+  let lastX = -1e9, lastY = -1e9;
+  addEventListener('pointermove', (e) => {
+    if (Math.abs(e.clientX - lastX) < 2 && Math.abs(e.clientY - lastY) < 2) return;
+    lastX = e.clientX; lastY = e.clientY; px = e.clientX; py = e.clientY;
+    if (!ticking) { ticking = true; requestAnimationFrame(update); }
+  }, { passive: true });
   /* la pressione è gestita per tutti i tasti in buttons.js */
 }

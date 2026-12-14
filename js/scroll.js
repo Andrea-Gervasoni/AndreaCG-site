@@ -19,7 +19,10 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
   const topbar = document.querySelector('[data-topbar]');
   const state = { bodyDark: false, overDark: 0, heroP: 0, heroDark: false };
 
-  function applyTopbar() { topbar.dataset.onDark = String(state.bodyDark || state.overDark > 0 || state.heroDark); }
+  /* si scrive solo quando cambia: è chiamata a ogni passo di scroll, e riscrivere un attributo, anche con lo
+     stesso valore, fa ricontrollare lo stile della barra */
+  let onDark = null;
+  function applyTopbar() { const v = String(state.bodyDark || state.overDark > 0 || state.heroDark); if (v !== onDark) { onDark = v; topbar.dataset.onDark = v; } }
   /* theme-color colora la barra di Chrome su Android. Safari 26 lo ignora: lì la
      fascia dipende dagli elementi fixed/sticky ai bordi (vedi .topbar nel CSS). */
   const themeMeta = document.querySelector('meta[name="theme-color"]');
@@ -104,10 +107,25 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
 
   /* Il tema dipende solo dalla posizione: scuro dalla fine della hero fino ai numeri di "Chi sono", poi chiaro. */
   const switchEl = document.querySelector('[data-theme-switch]');
-  function resolveTheme() {
+  /* Le due soglie dipendono dall'impaginazione, non dallo scroll: si misurano quando l'impaginazione cambia
+     (refresh, ridimensionamento, font, lingua) e, per sicurezza, al più due volte al secondo. Prima si leggevano
+     a ogni passo di scroll, subito dopo aver scritto gli stili della hero: il browser doveva rifare i conti
+     dell'intera pagina a metà fotogramma. */
+  let heroEnd = 0, swY = 0, themeMeasured = -1e9;
+  function measureTheme() {
     const y = lenis.scroll ?? scrollY, vh = VH();
-    const heroEnd = hero.offsetTop + hero.offsetHeight - vh;
-    const swY = switchEl ? switchEl.getBoundingClientRect().top + y - vh * 0.72 : heroEnd;
+    heroEnd = hero.offsetTop + hero.offsetHeight - vh;
+    swY = switchEl ? switchEl.getBoundingClientRect().top + y - vh * 0.72 : heroEnd;
+    themeMeasured = performance.now();
+  }
+  const staleTheme = () => { themeMeasured = -1e9; };
+  addEventListener('resize', staleTheme, { passive: true });
+  ScrollTrigger.addEventListener('refresh', staleTheme);
+  document.fonts?.ready?.then(staleTheme);
+  document.fonts?.addEventListener?.('loadingdone', staleTheme);   /* un carattere arrivato più tardi cambia le altezze */
+  function resolveTheme() {
+    if (performance.now() - themeMeasured > 500) measureTheme();
+    const y = lenis.scroll ?? scrollY;
     const inHero = y < heroEnd - 2;                    /* dentro la hero il quadro gestisce chiaro/scuro */
     const dark = inHero ? false : y < swY;
     if (dark !== state.bodyDark) setTheme(dark);
@@ -122,15 +140,30 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
 
   /* ---------- Chi sono: parole che si accendono ---------- */
   const statement = document.querySelector('[data-reveal-words]');
-  let words = [];
+  let words = [], wordsOn = 0;
   function bindStatement() {
-    words = splitWords(statement);
+    words = splitWords(statement); wordsOn = 0;
   }
   bindStatement();
   ScrollTrigger.create({
     trigger: statement, start: 'top 82%', end: 'bottom 40%', scrub: true,
-    onUpdate: (self) => { const n = Math.round(self.progress * words.length); words.forEach((w, i) => w.classList.toggle('is-on', i < n)); }
+    /* si toccano solo le parole che cambiano stato, non tutte a ogni passo */
+    onUpdate: (self) => {
+      const n = Math.round(self.progress * words.length);
+      if (n === wordsOn) return;
+      for (let i = Math.min(n, wordsOn); i < Math.max(n, wordsOn); i++) words[i]?.classList.toggle('is-on', i < n);
+      wordsOn = n;
+    }
   });
+
+  /* Pannelli pieni (Progetti, Maske Racing, Competenze, Lingue): quando la finestra è tutta dentro uno di loro
+     dello sfondo a linee restano solo due strisce ai lati, e lo si ridisegna molto più di rado (js/field.js) */
+  if (field?.setCovered) {
+    const over = new Set();
+    document.querySelectorAll('.projects, .section.racing, .section.skills, .section.languages').forEach((el) => {
+      ScrollTrigger.create({ trigger: el, start: 'top top', end: 'bottom bottom', onToggle: (self) => { if (self.isActive) over.add(el); else over.delete(el); field.setCovered(over.size > 0); } });
+    });
+  }
 
   /* Blocchi scuri sotto la topbar */
   document.querySelectorAll('[data-dark-block], .footer-card').forEach((el) => {
@@ -193,16 +226,22 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
   counters.forEach((el) => countIo.observe(el));
 
   /* ---------- Marquee: velocità legata allo scroll ---------- */
-  const tracks = marquees.map((m) => ({ el: m.querySelector('.marquee-track'), dir: +m.dataset.marquee || 1, x: 0, w: 0 }));
+  const tracks = marquees.map((m) => ({ el: m.querySelector('.marquee-track'), dir: +m.dataset.marquee || 1, x: 0, half: 0 }));
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* la larghezza delle strisce cambia solo con finestra, font e lingua: si misura allora, non a ogni fotogramma */
+  const staleMarquee = () => { for (const tr of tracks) tr.half = 0; };
+  addEventListener('resize', staleMarquee, { passive: true });
+  document.fonts?.ready?.then(staleMarquee);
+  document.fonts?.addEventListener?.('loadingdone', staleMarquee);
   function marqueeFrame(dt, velocity) {
-    if (reduced) return;
+    /* le parole si vedono solo nella hero, da quando compaiono (vedi updateHero): altrove non c'è nulla da muovere */
+    if (reduced || note.style.visibility === 'hidden') return;
     for (const tr of tracks) {
-      if (!tr.w) tr.w = tr.el.scrollWidth / (tr.el.children.length) * (tr.el.children.length / 2);
-      if (tr.el.offsetParent === null && note.style.visibility === 'hidden') continue;
+      if (!tr.half) tr.half = tr.el.scrollWidth / 2;
+      const half = tr.half;
+      if (!half) continue;
       const speed = 40 + Math.min(600, Math.abs(velocity) * 22);
       tr.x += tr.dir * speed * dt;
-      const half = tr.el.scrollWidth / 2;
       if (tr.x > 0) tr.x -= half; if (tr.x < -half) tr.x += half;
       tr.el.style.transform = `translate3d(${tr.x}px,0,0)`;
     }
@@ -212,7 +251,7 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
     setTheme,
     marqueeFrame,
     heroProgress: () => state.heroP,
-    rebindStatement() { bindStatement(); ScrollTrigger.refresh(); },
+    rebindStatement() { bindStatement(); staleMarquee(); ScrollTrigger.refresh(); },
     refresh: () => ScrollTrigger.refresh()
   };
 }

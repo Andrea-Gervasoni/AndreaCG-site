@@ -133,7 +133,17 @@ function buildFormularium() {
   const S = 26, EXT = 1.15;
   const surf = new THREE.PlaneGeometry(EXT * 2, EXT * 2, S, S);
   const mesh = new THREE.Mesh(surf, new THREE.MeshStandardMaterial({ color: INK2, roughness: .85, metalness: 0, flatShading: true, side: THREE.DoubleSide, transparent: true, opacity: .92 }));
-  const wire = new THREE.LineSegments(new THREE.WireframeGeometry(surf), new THREE.LineBasicMaterial({ color: SOFT, transparent: true, opacity: 0.5 }));
+  /* il reticolo condivide con la superficie lo stesso attributo position: nel frame basta segnare i vertici come
+     cambiati. Gli spigoli sono quelli di WireframeGeometry (tutti i lati dei triangoli, diagonali comprese, senza doppioni). */
+  const wireGeo = new THREE.BufferGeometry();
+  wireGeo.setAttribute('position', surf.attributes.position);
+  { const idx = surf.index.array, seen = new Set(), edges = [], nv = surf.attributes.position.count;
+    const add = (a, b) => { const lo = Math.min(a, b), hi = Math.max(a, b), k = lo * nv + hi; if (!seen.has(k)) { seen.add(k); edges.push(a, b); } };
+    for (let i = 0; i < idx.length; i += 3) { add(idx[i], idx[i + 1]); add(idx[i + 1], idx[i + 2]); add(idx[i + 2], idx[i]); }
+    wireGeo.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(edges) : new Uint16Array(edges), 1)); }
+  const wire = new THREE.LineSegments(wireGeo, new THREE.LineBasicMaterial({ color: SOFT, transparent: true, opacity: 0.5 }));
+  /* la sfera di contorno si calcolerebbe una volta sola, sulla superficie ancora piatta: il reticolo si muove, non va tagliato */
+  wire.frustumCulled = false;
   const inner = new THREE.Group(); inner.rotation.x = -Math.PI / 2 + 0.95; inner.add(mesh, wire); g.add(inner);
   const base = surf.attributes.position.array.slice();
   const glyphs = new THREE.Group(); g.add(glyphs);
@@ -150,8 +160,8 @@ function buildFormularium() {
     const a = 0.32 + Math.sin(t * 0.5) * 0.22, b = -0.32 + Math.cos(t * 0.37) * 0.22;
     const arr = surf.attributes.position.array;
     for (let i = 0; i < arr.length; i += 3) { const x = base[i], y = base[i + 1]; arr[i + 2] = a * x * x + b * y * y + Math.sin(x * 2 + t) * 0.04; }
-    surf.attributes.position.needsUpdate = true; surf.computeVertexNormals();
-    wire.geometry.dispose(); wire.geometry = new THREE.WireframeGeometry(surf);
+    /* niente normali per vertice: il materiale è flatShading (le calcola lo shader dalle derivate) e nessun altro materiale usa questa geometria */
+    surf.attributes.position.needsUpdate = true;
     plates.forEach((p) => { const ph = p.userData.phase + t * 0.35; p.position.set(Math.cos(ph) * 1.45, Math.sin(ph * 1.3) * 0.5 + 0.2, Math.sin(ph) * 1.0); p.material.opacity = 0.55 + 0.45 * ((Math.sin(ph) + 1) / 2); });
     inner.rotation.z = t * 0.12;
   };
@@ -231,19 +241,38 @@ export function createProjectObjects({ canvas, grid, slots }) {
   }
 
   let gw = 0, gh = 0;
+  /* posizione e misura di ogni slot RELATIVE alla griglia: dipendono solo dal layout (niente trasformazioni sulle
+     schede), quindi si leggono quando il layout cambia e non a ogni fotogramma */
+  let dirty = true, mw = 0, mh = 0;
+  const rel = items.map(() => ({ x: 0, y: 0, w: 0, h: 0 }));
+  function measure() {
+    const gr = grid.getBoundingClientRect();
+    items.forEach((it, i) => { const r = it.slot.getBoundingClientRect(), o = rel[i]; o.x = r.left - gr.left; o.y = r.top - gr.top; o.w = r.width; o.h = r.height; });
+    dirty = false;
+  }
+  /* griglia, schede e slot: se cambia l'altezza di una riga cambia la posizione di quelle sotto (testo che va a capo, font, immagini, lingua) */
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(() => { dirty = true; });
+    ro.observe(grid); items.forEach((it) => { ro.observe(it.slot); if (it.slot.parentElement && it.slot.parentElement !== grid) ro.observe(it.slot.parentElement); });
+  }
+  document.fonts?.ready.then(() => { dirty = true; });
   function frame(now, dt, t) {
     const gr = grid.getBoundingClientRect();
     if (gr.bottom < 0 || gr.top > innerHeight) return;
     const w = Math.round(gr.width), h = Math.round(gr.height);
     if (w !== gw || h !== gh) { gw = w; gh = h; renderer.setSize(w, h, false); }
-    for (const it of items) {
-      const r = it.slot.getBoundingClientRect();
-      if (r.bottom < gr.top || r.top > gr.bottom || r.bottom < 0 || r.top > innerHeight) continue;
+    /* la tela può essere stata ingrandita per la scheda di dettaglio: per rimisurare conta la misura della griglia */
+    if (w !== mw || h !== mh) { mw = w; mh = h; dirty = true; }
+    if (dirty) measure();
+    for (let i = 0; i < items.length; i++) {
+      const it = items[i], o = rel[i];
+      const rTop = gr.top + o.y, rBottom = rTop + o.h;
+      if (rBottom < gr.top || rTop > gr.bottom || rBottom < 0 || rTop > innerHeight) continue;
       stepItem(it, dt, t);
-      const left = r.left - gr.left, bottom = gr.bottom - r.bottom;
-      renderer.setViewport(left, bottom, r.width, r.height);
-      renderer.setScissor(left, bottom, r.width, r.height);
-      camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+      const left = o.x, bottom = gr.bottom - rBottom;
+      renderer.setViewport(left, bottom, o.w, o.h);
+      renderer.setScissor(left, bottom, o.w, o.h);
+      camera.aspect = o.w / o.h; camera.updateProjectionMatrix();
       renderer.render(it.scene, camera);
     }
   }
@@ -282,7 +311,7 @@ export function createProjectObjects({ canvas, grid, slots }) {
     dialog.item = it;
   }
   function unmountDialog() { if (dialog) dialog.item = null; }
-  function frameDialog(dt, t) {
+  function frameDialog(now, dt, t) {
     if (!dialog?.item) return;
     const r = dialog.container.getBoundingClientRect();
     const w = Math.round(r.width), h = Math.round(r.height);
@@ -303,5 +332,7 @@ export function createProjectObjects({ canvas, grid, slots }) {
 
   /* prepara gli shader degli oggetti prima che la griglia entri in vista (vedi il riscaldamento in main.js) */
   const warm = () => items.forEach((it) => renderer.compile(it.scene, camera));
-  return { frame: (now, dt, t) => { frameDialog(dt, t); frame(now, dt, t); }, mountDialog, unmountDialog, items, warm };
+  /* frame fa tutto come prima; frameGrid/frameDialog/hasDialog permettono al ciclo di chiamare solo ciò che serve */
+  const hasDialog = () => !!dialog?.item;
+  return { frame: (now, dt, t) => { frameDialog(now, dt, t); frame(now, dt, t); }, frameGrid: frame, frameDialog, hasDialog, measure: () => { dirty = true; }, mountDialog, unmountDialog, items, warm };
 }
