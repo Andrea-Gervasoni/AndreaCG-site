@@ -20,7 +20,7 @@
    ------------------------------------------------------------------ */
 
 /* ================= TKS · VELOCITY ================= */
-.tks-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; margin-bottom: clamp(30px, 5vh, 60px); }
+.tks-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; margin-bottom: clamp(30px, calc(var(--vh) * 5), 60px); }
 .tks-head .title { margin-bottom: 0; }
 .tks-head .lead { max-width: 36ch; text-align: right; }
 .lead strong { font-weight: 800; color: var(--accent-text); }
@@ -132,7 +132,7 @@
 .racing-head .title { margin-bottom: 0; }
 .racing-head .lead { max-width: 38ch; text-align: right; }
 
-.racing-stage { position: relative; height: clamp(400px, 72vh, 760px); margin-block: clamp(6px, 2vh, 24px); }
+.racing-stage { position: relative; height: clamp(400px, calc(var(--vh) * 72), 760px); margin-block: clamp(6px, calc(var(--vh) * 2), 24px); }
 .racing-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .racing-logo { position: absolute; left: max(var(--gutter), calc((100% - var(--wrap)) / 2)); top: 6%; width: clamp(150px, 19vw, 280px); height: auto; opacity: .96; pointer-events: none; }
 .racing-hud { position: absolute; left: 0; right: 0; bottom: 0; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; padding-top: 16px; border-top: 1px solid var(--line); pointer-events: none; }
@@ -143,7 +143,7 @@
 .racing-hint i { width: 26px; height: 2px; background: var(--accent); transform-origin: left; animation: hintline 2.4s var(--ease-in-out) infinite; }
 @keyframes hintline { 0%, 100% { scale: .3 1; } 50% { scale: 1 1; } }
 
-.racing-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-top: clamp(24px, 5vh, 56px); }
+.racing-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 16px; margin-top: clamp(24px, calc(var(--vh) * 5), 56px); }
 .mr-card { background: rgba(255, 255, 255, .035); gap: 16px; }
 
 /* il foglio: finestra, pagina attiva, linguette */
@@ -212,13 +212,13 @@
 .title[data-title="line"].is-in .ch { transform: none; transition: transform 1.05s var(--ease-out); transition-delay: calc(var(--i) * 26ms); }
 
 /* Scene legate allo scroll: stessa regia, circa metà della strada da scorrere. */
-.hero { height: 215vh; }
-.experience { height: 304vh; }   /* 100vh di riquadro + 34vh di scroll per ognuna delle sei tappe */
-.education { height: 240vh; }
-.section.skills { height: 285svh; }
-.section.writing { height: 220vh; }
+.hero { height: calc(var(--vh) * 215); }
+.experience { height: calc(var(--vh) * 304); }   /* 100vh di riquadro + 34vh di scroll per ognuna delle sei tappe */
+.education { height: calc(var(--vh) * 240); }
+.section.skills { height: calc(var(--svh) * 285); }
+.section.writing { height: calc(var(--vh) * 220); }
 /* due blocchi scuri di seguito (Progetti, Maske Racing): un respiro di carta in mezzo */
-.section.racing { margin-top: clamp(36px, 7vh, 80px); }
+.section.racing { margin-top: clamp(36px, calc(var(--vh) * 7), 80px); }
 
 /* Esperienze, schermi larghi: il titolo arrivava addosso al testo di destra */
 @media (min-width: 861px) and (min-height: 561px) {
@@ -234,10 +234,10 @@
   .racing-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 860px), (max-height: 560px) {
-  .experience { height: 316vh; }   /* sei tappe da 36vh */
-  .education { height: 290vh; }
-  .section.skills { height: 330svh; }
-  .section.writing { height: 225vh; }
+  .experience { height: calc(var(--vh) * 316); }   /* sei tappe da 36vh */
+  .education { height: calc(var(--vh) * 290); }
+  .section.skills { height: calc(var(--svh) * 330); }
+  .section.writing { height: calc(var(--vh) * 225); }
   .tks-head, .racing-head { grid-template-columns: 1fr; align-items: start; gap: 14px; }
   .tks-head .lead, .racing-head .lead { text-align: left; max-width: 46ch; }
   .tks-head { margin-bottom: 26px; }
@@ -261,7 +261,7 @@
   .tk-phases small { grid-column: 2; grid-row: 1; }
     /* su schermi stretti la scheda tecnica scende sotto la macchina invece di starle sopra */
   .racing-stage { height: auto; }
-  .racing-canvas { position: relative; inset: auto; display: block; height: clamp(270px, 42svh, 400px); }
+  .racing-canvas { position: relative; inset: auto; display: block; height: clamp(270px, calc(var(--svh) * 42), 400px); }
   .racing-hud { position: static; margin-top: 2px; }
   .racing-logo { width: clamp(120px, 34vw, 180px); top: 3%; }
   .racing-hint { display: none; }

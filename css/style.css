@@ -8,6 +8,15 @@
 
 /* ---------- 1. Token e base ---------- */
 :root {
+  /* Altezze di schermo. Il foglio misura in var(--vh) e var(--svh), mai direttamente in vh e svh.
+     Su computer è la stessa cosa. Su telefoni e tablet js/viewport.js le fissa in pixel una volta sola: in molte app
+     (il browser dentro Instagram, LinkedIn, Facebook…) vh e svh seguono la finestra, che si allunga quando le barre
+     dell'app si nascondono: ogni sezione alta «N schermi» cresceva sotto il dito, la pagina si reimpaginava a ogni
+     cambio di direzione e le animazioni legate allo scroll restavano agganciate a posizioni vecchie.
+     --pvh è l'unità dei riquadri fermi (alti 100 --pvh): di norma uguale a --svh; viewport.js la abbassa, una volta,
+     se la finestra si rivela più bassa di com'era alla misura, così il fondo del riquadro non finisce sotto le barre.
+     Le lunghezze delle sezioni restano in --vh e --svh e non cambiano: lo scroll resta agganciato. */
+  --vh: 1vh; --svh: 1vh; --pvh: var(--svh);
   --paper: #f3f1ea;
   --paper-2: #e9e6dc;
   --paper-3: #d8d4c7;
@@ -43,6 +52,7 @@
   --corner: round;
   --topbar-h: calc(84px + env(safe-area-inset-top));
 }
+@supports (height: 1svh) { :root { --svh: 1svh; } }
 body[data-theme="dark"] {
   --fg: var(--paper);
   --fg-muted: rgba(243, 241, 234, .66);
@@ -133,7 +143,7 @@ body[data-theme="dark"] .grain { display: none; }
 
 main { position: relative; z-index: 2; }
 .wrap { width: min(100% - var(--gutter) * 2, var(--wrap)); margin-inline: auto; container-type: inline-size; }
-.section { position: relative; padding-block: clamp(96px, 14vh, 180px); }
+.section { position: relative; padding-block: clamp(96px, calc(var(--vh) * 14), 180px); }
 
 .kicker {
   display: inline-flex; align-items: center; gap: 10px;
@@ -176,7 +186,7 @@ main { position: relative; z-index: 2; }
 .boot.is-done > * { visibility: hidden; transition: visibility 0s .6s; }
 .boot[hidden] { display: none; }
 .boot-sign { width: min(46vw, 300px); color: var(--ink); overflow: visible; }
-.boot-bar { position: absolute; left: 50%; bottom: 14vh; width: 120px; height: 2px; background: var(--paper-3); transform: translateX(-50%); overflow: hidden; border-radius: 2px; }
+.boot-bar { position: absolute; left: 50%; bottom: calc(var(--vh) * 14); width: 120px; height: 2px; background: var(--paper-3); transform: translateX(-50%); overflow: hidden; border-radius: 2px; }
 .boot-bar i { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transform: scaleX(var(--p, 0)); transition: transform .3s var(--ease-out); }
 
 /* ---------- 2. Topbar e menu ---------- */
@@ -288,7 +298,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .menu { position: fixed; inset: 0; z-index: 80; display: grid; align-items: stretch; }
 .menu[hidden] { display: none; }
 .menu-panel {
-  position: relative; display: grid; grid-template-rows: 1fr auto; gap: 24px; padding: calc(var(--topbar-h) + 3vh) var(--gutter) calc(4vh + env(safe-area-inset-bottom));
+  position: relative; display: grid; grid-template-rows: 1fr auto; gap: 24px; padding: calc(var(--topbar-h) + calc(var(--vh) * 3)) var(--gutter) calc(calc(var(--vh) * 4) + env(safe-area-inset-bottom));
   width: 100%; height: 100%; border-radius: 0; overflow-y: auto; overscroll-behavior: contain;
   transform-origin: top right;
 }
@@ -303,7 +313,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .menu .menu-panel::after { content: none; }
 /* indice leggero: parole grandi che fluttuano, niente righe né frecce. Stessa dimensione
    per tutte (calcolata in menu.js sulla più lunga, così su telefono non vanno a capo). */
-.menu-list { --menu-base: clamp(2rem, 6.6vh, 5.2rem); align-self: center; display: grid; gap: clamp(0px, .4vh, 6px); width: min(100%, 1100px); }
+.menu-list { --menu-base: clamp(2rem, calc(var(--vh) * 6.6), 5.2rem); align-self: center; display: grid; gap: clamp(0px, calc(var(--vh) * .4), 6px); width: min(100%, 1100px); }
 .menu-list li { overflow: hidden; padding-block: .04em; }
 .menu-list a {
   display: grid; grid-template-columns: 2.6rem minmax(0, 1fr); align-items: start; gap: 10px; min-height: 48px;
@@ -341,8 +351,8 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .menu-sign { margin-left: auto; width: 110px; color: var(--accent); opacity: .9; }
 
 /* ---------- 3. Hero + nota ---------- */
-.hero { position: relative; height: 340vh; z-index: 3; }
-.hero-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.hero { position: relative; height: calc(var(--vh) * 340); z-index: 3; }
+.hero-pin { position: sticky; top: 0; height: calc(var(--pvh) * 100); overflow: hidden; }
 
 .note { position: absolute; inset: 0; display: grid; align-content: center; gap: 0; color: var(--paper); z-index: 1; }
 .marquee { overflow: hidden; white-space: nowrap; }
@@ -356,14 +366,14 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .avatar { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
 .hero-ui { position: absolute; inset: 0; pointer-events: none; }
 .hero-ui > * { pointer-events: auto; }
-.hero-scroll { position: absolute; left: 50%; bottom: 4.5vh; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 16px; border-radius: 999px; font-size: var(--fs-label); font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
+.hero-scroll { position: absolute; left: 50%; bottom: calc(var(--vh) * 4.5); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px 10px 16px; border-radius: 999px; font-size: var(--fs-label); font-weight: 800; letter-spacing: .2em; text-transform: uppercase; color: var(--ink); }
 .hero-scroll i { width: 16px; height: 16px; border-radius: 50%; background: var(--accent); position: relative; overflow: hidden; }
 .hero-scroll i::after { content: ""; position: absolute; left: 7px; top: 3px; width: 2px; height: 8px; background: var(--ink); border-radius: 2px; animation: scrollhint 1.6s var(--ease-in-out) infinite; }
 @media (hover: hover) { .hero-scroll:hover i::after { animation-duration: .8s; } }
 @keyframes scrollhint { 0% { transform: translateY(-10px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(10px); opacity: 0; } }
 
 /* La tessera TKS in basso a sinistra: badge formale, si inclina col cursore e si gira al tocco */
-.badge { position: absolute; left: clamp(18px, 2vw, 30px); bottom: 5vh; width: 150px; height: 246px; perspective: 1200px; --rx: 0deg; --ry: 0deg; --mx: 30%; --my: 20%; text-align: left; }
+.badge { position: absolute; left: clamp(18px, 2vw, 30px); bottom: calc(var(--vh) * 5); width: 150px; height: 246px; perspective: 1200px; --rx: 0deg; --ry: 0deg; --mx: 30%; --my: 20%; text-align: left; }
 .badge-card { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .12s linear; }
 .badge:not(:hover) .badge-card { transition: transform .8s var(--ease-out); animation: badgeidle 6s var(--ease-in-out) infinite; }
 @keyframes badgeidle { 0%, 100% { transform: rotateX(4deg) rotateY(-6deg); } 50% { transform: rotateX(-3deg) rotateY(7deg); } }
@@ -401,7 +411,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .boot-sign .sig-pen { fill: #ffd9c4; }
 
 /* ---------- 4. Chi sono ---------- */
-.about { padding-top: 12vh; }
+.about { padding-top: calc(var(--vh) * 12); }
 .statement {
   font-weight: 800; font-stretch: 108%; text-transform: uppercase; letter-spacing: -.02em;
   font-size: var(--fs-d3); line-height: 1.02; max-width: 22ch;
@@ -409,7 +419,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .statement em { font-family: var(--serif); font-style: italic; font-weight: 400; text-transform: none; font-size: 1.12em; letter-spacing: 0; color: var(--accent-text); }
 .statement .w { display: inline-block; opacity: .16; transition: opacity .2s; }
 .statement .w.is-on { opacity: 1; }
-.about-grid { display: grid; grid-template-columns: 1.3fr .9fr .6fr; gap: clamp(20px, 3vw, 40px); align-items: stretch; margin-top: clamp(60px, 10vh, 120px); }
+.about-grid { display: grid; grid-template-columns: 1.3fr .9fr .6fr; gap: clamp(20px, 3vw, 40px); align-items: stretch; margin-top: clamp(60px, calc(var(--vh) * 10), 120px); }
 .facts dl { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 32px; }
 .facts dt { font-variant-numeric: tabular-nums; font-weight: 850; font-stretch: 112%; font-size: var(--fs-num); line-height: 1; letter-spacing: -.03em; }
 .facts dd { margin-top: 8px; font-size: var(--fs-body); color: var(--fg-muted); max-width: 26ch; }
@@ -424,10 +434,10 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
   --fg: var(--paper); --fg-muted: rgba(243, 241, 234, .66); --fg-faint: rgba(243, 241, 234, .38); --line: rgba(243, 241, 234, .14);
   --glass-bg: rgba(30, 34, 46, .4); --glass-line: rgba(255, 255, 255, .2); --accent-text: var(--accent);
   color: var(--paper); background: var(--ink); border-radius: var(--r-panel); corner-shape: var(--corner); margin-inline: 8px;
-  padding-block: clamp(80px, 12vh, 150px);
+  padding-block: clamp(80px, calc(var(--vh) * 12), 150px);
   background-image: radial-gradient(60% 50% at 50% 0%, rgba(255, 106, 43, .12), transparent 70%);
 }
-.projects-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; margin-bottom: clamp(30px, 5vh, 60px); }
+.projects-head { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 30px; margin-bottom: clamp(30px, calc(var(--vh) * 5), 60px); }
 .projects-head .lead { max-width: 34ch; text-align: right; }
 .projects-grid { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
 .objects-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
@@ -460,7 +470,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .pdialog-backdrop { position: absolute; inset: 0; background: rgba(10, 12, 18, .55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); opacity: 0; transition: opacity .4s; }
 .pdialog.is-open .pdialog-backdrop { opacity: 1; }
 .pdialog-panel {
-  position: relative; width: min(1120px, 100%); max-height: min(88vh, 820px); overflow: hidden; border-radius: var(--r-xl); corner-shape: var(--corner);
+  position: relative; width: min(1120px, 100%); max-height: min(calc(var(--vh) * 88), 820px); overflow: hidden; border-radius: var(--r-xl); corner-shape: var(--corner);
   color: var(--paper); --fg: var(--paper); --fg-muted: rgba(243, 241, 234, .66); --line: rgba(243, 241, 234, .14); --accent-text: var(--accent);
   --glass-bg: rgba(22, 25, 35, .72); --glass-line: rgba(255, 255, 255, .18);
   transform: translateY(30px) scale(.97); opacity: 0; transition: transform .6s var(--ease-out), opacity .4s;
@@ -492,10 +502,10 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 @media (hover: hover) { .pdialog-close:hover > span { rotate: 90deg; } }
 
 /* ---------- 6. Esperienze: il volo ---------- */
-.experience { padding: 0; height: 480vh; }
-.exp-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.experience { padding: 0; height: calc(var(--vh) * 480); }
+.exp-pin { position: sticky; top: 0; height: calc(var(--pvh) * 100); overflow: hidden; }
 .flight-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.exp-head { position: relative; z-index: 2; padding-top: calc(var(--topbar-h) + 2vh); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; pointer-events: none; }
+.exp-head { position: relative; z-index: 2; padding-top: calc(var(--topbar-h) + calc(var(--vh) * 2)); display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 20px; pointer-events: none; }
 .exp-head .title { margin-bottom: 0; grid-column: 1; }
 .exp-head .kicker { grid-column: 1; }
 .exp-head .lead { grid-column: 2; grid-row: 1 / 3; text-align: right; max-width: 30ch; align-self: end; }
@@ -528,7 +538,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
   .xcard h3 { font-size: calc(var(--fs-h3) * .86); }
   .xcard small, .xcard-link { margin-top: 4px; }
 }
-.exp-foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 4vh; z-index: 2; display: grid; gap: 12px; }
+.exp-foot { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--vh) * 4); z-index: 2; display: grid; gap: 12px; }
 .exp-legend { display: inline-flex; align-items: center; gap: 10px; font-size: var(--fs-label); font-weight: 800; letter-spacing: .18em; text-transform: uppercase; color: var(--fg-muted); }
 .exp-legend i { width: 26px; height: 1px; background: var(--accent); }
 .exp-progress { height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
@@ -565,9 +575,9 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 }
 
 /* ---------- 7. San Diego: carosello a ventaglio ---------- */
-.diary { padding-bottom: clamp(80px, 12vh, 140px); }
+.diary { padding-bottom: clamp(80px, calc(var(--vh) * 12), 140px); }
 .diary-head { position: relative; z-index: 2; }
-.fan { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 18px; height: clamp(500px, 64vh, 660px); margin-top: -1vh; outline: none; }
+.fan { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto; gap: 18px; height: clamp(500px, calc(var(--vh) * 64), 660px); margin-top: calc(var(--vh) * -1); outline: none; }
 .fan:focus-visible { outline: 2px solid var(--accent); outline-offset: 8px; border-radius: var(--radius); corner-shape: var(--corner); }
 /* Il palco taglia le carte che scendono lungo l'arco. Un taglio netto però troncava anche le ombre e sotto le
    foto restava una fascia grigia chiusa da una riga: l'ultimo tratto del palco sfuma, così ombre e carte
@@ -598,17 +608,17 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .fan-caption small { font-size: var(--fs-label); letter-spacing: .18em; color: var(--fg-muted); }
 .fan-caption small { font-variant-numeric: tabular-nums; }
 .fan-caption > * { display: block; }
-.diary-words { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px 60px; align-items: end; margin-top: clamp(40px, 6vh, 70px); }
+.diary-words { display: grid; grid-template-columns: 1.4fr 1fr; gap: 24px 60px; align-items: end; margin-top: clamp(40px, calc(var(--vh) * 6), 70px); }
 .diary-quote { font-family: var(--serif); font-size: var(--fs-h3); line-height: 1.22; max-width: 24ch; }
 .diary-note { color: var(--fg-muted); font-size: var(--fs-body); max-width: 34ch; }
 .diary-sign { grid-column: 2; width: 90px; color: var(--accent); justify-self: start; }
 
 /* ---------- 8. Formazione: la pila di libri ---------- */
-.education { padding: 0; height: 420vh; }
-.edu-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; align-items: center; }
-.edu-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 clamp(20px, 4vw, 60px); align-items: center; height: 100%; padding-top: calc(var(--topbar-h) + 1vh); }
+.education { padding: 0; height: calc(var(--vh) * 420); }
+.edu-pin { position: sticky; top: 0; height: calc(var(--pvh) * 100); overflow: hidden; display: grid; align-items: center; }
+.edu-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0 clamp(20px, 4vw, 60px); align-items: center; height: 100%; padding-top: calc(var(--topbar-h) + calc(var(--vh) * 1)); }
 .edu-head { grid-column: 1 / -1; }
-.edu-head .title { margin-bottom: clamp(10px, 2vh, 24px); }
+.edu-head .title { margin-bottom: clamp(10px, calc(var(--vh) * 2), 24px); }
 .edu-text { position: relative; align-self: center; grid-column: 1; grid-row: 2; }
 .edu-list { position: relative; min-height: 220px; margin-top: 8px; }
 .edu-item { position: absolute; inset: 0 auto auto 0; width: 100%; display: grid; gap: 10px; opacity: 0; transform: translateY(18px); transition: opacity .5s var(--ease-out), transform .7s var(--ease-out); pointer-events: none; }
@@ -629,18 +639,18 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 
 /* Competenze: un mazzo di carte su fondo arancio, sfogliato dallo scroll (js/skills.js) */
 .section.skills {
-  height: 470svh; padding: 0; margin-inline: 8px; border-radius: var(--r-panel); corner-shape: var(--corner); background: var(--accent); color: var(--ink);
+  height: calc(var(--svh) * 470); padding: 0; margin-inline: 8px; border-radius: var(--r-panel); corner-shape: var(--corner); background: var(--accent); color: var(--ink);
   --fg: var(--ink); --fg-muted: rgba(22, 25, 35, .72); --fg-faint: rgba(22, 25, 35, .45); --line: rgba(22, 25, 35, .2); --accent-text: var(--ink);
 }
 .skills .kicker { color: rgba(22, 25, 35, .72); }
 .skills .kicker::before { background: var(--ink); box-shadow: 0 0 0 4px rgba(22, 25, 35, .14); }
-.skills-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(12px, 2.4vh, 26px); padding: calc(var(--topbar-h) + 1.5vh) 0 clamp(14px, 3vh, 30px); }
+.skills-pin { position: sticky; top: 0; height: calc(var(--pvh) * 100); overflow: hidden; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: clamp(12px, calc(var(--vh) * 2.4), 26px); padding: calc(var(--topbar-h) + calc(var(--vh) * 1.5)) 0 clamp(14px, calc(var(--vh) * 3), 30px); }
 .skills-head { position: relative; z-index: 2; display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 0 30px; }
 .skills-head .kicker { grid-column: 1 / -1; margin-bottom: 8px; }
 .skills .title { font-size: clamp(2.4rem, 8cqi, 7.4rem); margin: 0; }
 .skills .lead { grid-column: 2; max-width: 26ch; text-align: right; color: var(--fg-muted); }
 /* il numero gigante della carta davanti, contornato, dietro al mazzo */
-.skills-ghost { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; margin: 0; pointer-events: none; font-weight: 850; font-stretch: 112%; font-size: min(70vh, 62vw); line-height: .8; letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 2px rgba(22, 25, 35, .17); font-variant-numeric: tabular-nums; }
+.skills-ghost { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; margin: 0; pointer-events: none; font-weight: 850; font-stretch: 112%; font-size: min(calc(var(--vh) * 70), 62vw); line-height: .8; letter-spacing: -.05em; color: transparent; -webkit-text-stroke: 2px rgba(22, 25, 35, .17); font-variant-numeric: tabular-nums; }
 .skills-ghost span { display: block; }
 .skills-ghost span.is-rolling { animation: ghost-roll .8s var(--ease-out); }
 @keyframes ghost-roll { from { opacity: 0; transform: translateY(10%) scale(.96); } }
@@ -752,11 +762,11 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 /* ---------- 9b. Scritti: il profilo Medium su un portatile 3D ----------
    La scena resta ferma (sticky) mentre si scorre: il portatile si apre, si accende,
    la bozza si scrive e si pubblica. Il testo a sinistra segue le tre tappe. */
-.section.writing { padding: 0; height: 380vh; }
+.section.writing { padding: 0; height: calc(var(--vh) * 380); }
 .writing-pin {
-  position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden;
+  position: sticky; top: 0; height: calc(var(--pvh) * 100); overflow: hidden;
   display: grid; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); row-gap: 14px;
-  padding: calc(var(--topbar-h) + 1vh) 0 clamp(18px, 4vh, 40px);
+  padding: calc(var(--topbar-h) + calc(var(--vh) * 1)) 0 clamp(18px, calc(var(--vh) * 4), 40px);
 }
 .writing-grid { position: relative; display: grid; grid-template-columns: minmax(0, .82fr) minmax(0, 1.18fr); gap: clamp(20px, 3vw, 56px); align-items: center; min-height: 0; height: 100%; }
 .writing-copy { position: relative; z-index: 2; }
@@ -785,7 +795,7 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 .writing-progress { position: relative; height: 2px; background: var(--line); border-radius: 2px; overflow: hidden; }
 .writing-progress i { display: block; height: 100%; background: var(--accent); transform-origin: left; scale: var(--p, 0) 1; }
 @media (max-width: 860px) {
-  .section.writing { height: 330vh; }
+  .section.writing { height: calc(var(--vh) * 330); }
   .writing-pin { row-gap: 10px; padding-bottom: 16px; }
   .writing-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 4px; align-items: stretch; }
   .writing .title { margin-bottom: 10px; }
@@ -812,18 +822,18 @@ html.lk-plain .topbar-shell:has(.topbar[data-on-dark="true"] .topbar-actions > :
 @media (hover: hover) { .cta:hover { color: var(--ink); } }
 .cta:focus-visible, .cta.is-pressing { color: var(--ink); }
 
-.footer { position: relative; z-index: 2; padding: 22vh 8px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(255, 106, 43, 0) 0%, rgba(255, 106, 43, .55) 42%, var(--accent) 100%); }
+.footer { position: relative; z-index: 2; padding: calc(var(--vh) * 22) 8px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, rgba(255, 106, 43, 0) 0%, rgba(255, 106, 43, .55) 42%, var(--accent) 100%); }
 .footer-card {
   position: relative; display: grid; grid-template-columns: 1fr 1.2fr 1fr; grid-template-areas: "sign sign sign" "statement statement statement" "pages avatar follow" "bottom bottom bottom";
   gap: 20px; padding: 60px clamp(24px, 4vw, 64px) 26px; border-radius: var(--r-xl); corner-shape: var(--corner); background: var(--ink); color: var(--paper);
   --fg: var(--paper); --fg-muted: rgba(243, 241, 234, .62); --line: rgba(243, 241, 234, .14); --glass-bg: rgba(30, 34, 46, .5); --glass-line: rgba(255, 255, 255, .18);
-  overflow: hidden; min-height: 92vh;
+  overflow: hidden; min-height: calc(var(--vh) * 92);
 }
 .footer-card::before { content: ""; position: absolute; left: 50%; top: -12px; width: 240px; height: 26px; border-radius: 0 0 20px 20px; background: var(--ink); transform: translateX(-50%); }
 .footer-sign { grid-area: sign; width: 120px; justify-self: center; color: var(--accent); margin-bottom: -20px; z-index: 2; }
 .footer-statement { grid-area: statement; text-align: center; font-weight: 850; font-stretch: 112%; text-transform: uppercase; font-size: var(--fs-d2); line-height: .92; letter-spacing: -.03em; z-index: 2; }
 .footer-statement em { font-family: var(--serif); font-style: italic; font-weight: 400; color: var(--accent-soft); font-size: 1.06em; }
-.footer-avatar { grid-area: avatar; position: relative; height: clamp(380px, 52vh, 600px); margin: -8vh 0 -26px; }
+.footer-avatar { grid-area: avatar; position: relative; height: clamp(380px, calc(var(--vh) * 52), 600px); margin: calc(var(--vh) * -8) 0 -26px; }
 .footer-avatar canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .footer-wave { position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; font-size: var(--fs-label); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
 .footer-col { display: grid; align-content: center; gap: 6px; text-align: center; font-weight: 850; font-stretch: 110%; text-transform: uppercase; font-size: var(--fs-lead); letter-spacing: -.01em; }
@@ -966,7 +976,7 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
    colonne che non ci stanno). */
 @media (max-width: 860px), (max-height: 560px) {
   :root { --topbar-h: calc(70px + env(safe-area-inset-top)); --gutter: 24px; }
-  .section { padding-block: clamp(72px, 12vh, 110px); }
+  .section { padding-block: clamp(72px, calc(var(--vh) * 12), 110px); }
   .title { font-size: clamp(2.6rem, 12.2cqi, 10.6rem); margin-bottom: 22px; }
   .kicker { margin-bottom: 14px; }
   .lead { font-size: var(--fs-body); }
@@ -1011,22 +1021,22 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .projects-head .lead { text-align: left; }
   .projects-grid { grid-template-columns: 1fr; }
   .pcard { min-height: 460px; }
-  .pdialog-panel { max-height: 92vh; }
+  .pdialog-panel { max-height: calc(var(--vh) * 92); }
   .pdialog-scroll { grid-template-columns: 1fr; }
   .pdialog-obj { min-height: 280px; border-right: 0; border-bottom: 1px solid var(--line); }
   /* Esperienze: il volo resta, le schede si ancorano in basso */
-  .experience { height: 460vh; }
+  .experience { height: calc(var(--vh) * 460); }
   /* la regola generale delle sezioni qui sopra (.section, stessa forza) rimetteva il margine interno sopra e sotto il volo:
      lo scroll faceva partire l'aereo un centinaio di pixel prima che il riquadro si fermasse, e finire dopo che era ripartito */
   .section.experience { padding-block: 0; }
-  .exp-head { grid-template-columns: 1fr; padding-top: calc(var(--topbar-h) + 1vh); }
+  .exp-head { grid-template-columns: 1fr; padding-top: calc(var(--topbar-h) + calc(var(--vh) * 1)); }
   .exp-head .lead { grid-column: 1; grid-row: auto; text-align: left; font-size: var(--fs-body); }
-  .xcard { left: 50%; top: auto; bottom: 12vh; width: min(88vw, 420px); padding: 18px 20px; }
-  .exp-foot { bottom: 2.5vh; }
+  .xcard { left: 50%; top: auto; bottom: calc(var(--vh) * 12); width: min(88vw, 420px); padding: 18px 20px; }
+  .exp-foot { bottom: calc(var(--vh) * 2.5); }
   /* telefoni bassi (360×640): le schede più alte salivano sopra la riga sotto il titolo. Si compattano, come
      su computer con la finestra bassa. */
   @media (max-height: 700px) {
-    .xcard { bottom: 9.5vh; padding: 14px 18px; gap: 5px; }
+    .xcard { bottom: calc(var(--vh) * 9.5); padding: 14px 18px; gap: 5px; }
     .xcard h3 { font-size: calc(var(--fs-h3) * .86); }
     .xcard small, .xcard-link { margin-top: 4px; }
   }
@@ -1036,14 +1046,14 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
     .exp-head .lead { display: none; }
     .xcard p:not(.xcard-role) { font-size: var(--fs-small); }
   }
-  .fan { height: 60vh; }
-  .fan-card { --fan-w: min(58vw, 38vh); }   /* su tablet la foto (3:4) era più alta del palco e veniva tagliata */
+  .fan { height: calc(var(--vh) * 60); }
+  .fan-card { --fan-w: min(58vw, calc(var(--vh) * 38)); }   /* su tablet la foto (3:4) era più alta del palco e veniva tagliata */
   .fan-caption { min-width: 150px; }
   .diary-words { grid-template-columns: 1fr; }
   .diary-sign { grid-column: 1; }
   /* Formazione da telefono: la scena resta fissa, sopra il titolo, al centro i libri, sotto il livello corrente; lo scroll aggiunge un volume alla volta */
-  .education { height: 480vh; padding: 0; }
-  .edu-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; display: grid; align-items: stretch; }
+  .education { height: calc(var(--vh) * 480); padding: 0; }
+  .edu-pin { position: sticky; top: 0; height: calc(var(--pvh) * 100); overflow: hidden; display: grid; align-items: stretch; }
   .edu-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; padding-top: calc(var(--topbar-h) + 4px); padding-bottom: 22px; height: 100%; gap: 6px 0; }
   .edu-head, .edu-text, .edu-stage { grid-column: 1; }
   .edu-head { grid-row: 1; }
@@ -1059,13 +1069,13 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .edu-index { margin-top: 14px; gap: 6px; }
   .edu-index li { min-width: 0; flex: 1; }
   .edu-hint { display: none; }
-  .section.skills { height: 540svh; margin-inline: 0; border-radius: var(--radius); corner-shape: var(--corner); }
+  .section.skills { height: calc(var(--svh) * 540); margin-inline: 0; border-radius: var(--radius); corner-shape: var(--corner); }
   .skills-head { grid-template-columns: 1fr; gap: 4px; }
   .skills .title { font-size: clamp(2.4rem, 13cqi, 5rem); }
   .skills .lead { grid-column: 1; text-align: left; font-size: var(--fs-body); }
   .deck-card { width: 88vw; height: min(600px, 97%); }
   .deck-face { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: "top" "art" "text"; padding: 22px 22px 24px; border-radius: var(--radius); corner-shape: var(--corner); }
-  .deck-art { justify-self: center; width: auto; height: 100%; max-height: 32svh; aspect-ratio: 1; }
+  .deck-art { justify-self: center; width: auto; height: 100%; max-height: calc(var(--pvh) * 32); aspect-ratio: 1; }
   .deck-n { font-size: 3.2rem; }
   .deck-name { font-size: clamp(1.8rem, 8.4vw, 2.8rem); }
   .deck-line { font-size: var(--fs-lead); }
@@ -1085,7 +1095,7 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .lang-note { font-size: var(--fs-small); }
   .cefr { gap: 3px; }
   .cefr li { height: 19px; border-radius: 5px; font-size: 8.5px; letter-spacing: 0; }
-  .footer { padding-top: 14vh; }
+  .footer { padding-top: calc(var(--vh) * 14); }
   .footer-card { grid-template-columns: 1fr; grid-template-areas: "sign" "statement" "avatar" "pages" "follow" "bottom"; padding: 50px 22px 20px; min-height: 0; }
   .footer-avatar { height: 320px; margin: -20px 0 0; }
   .footer-col { text-align: left; }
@@ -1109,20 +1119,20 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .badge { width: 84px; height: 144px; bottom: 8px; }
   .badge-face { padding: 7px 7px 6px; }
   .hero-scroll { bottom: 8px; padding: 7px 11px 7px 13px; font-size: var(--fs-label); }
-  .menu-list { gap: 0; --menu-base: clamp(1.4rem, 9vh, 2.6rem); }
+  .menu-list { gap: 0; --menu-base: clamp(1.4rem, calc(var(--vh) * 9), 2.6rem); }
   .menu-list a { min-height: 44px; }
-  .exp-head .title, .edu-head .title { font-size: clamp(2rem, 11vh, 5rem); }
-  .xcard { bottom: 3vh; padding: 14px 18px; }
-  .fan { height: 80vh; }
+  .exp-head .title, .edu-head .title { font-size: clamp(2rem, calc(var(--vh) * 11), 5rem); }
+  .xcard { bottom: calc(var(--vh) * 3); padding: 14px 18px; }
+  .fan { height: calc(var(--vh) * 80); }
 }
 /* Esperienze su schermi bassi e larghi (telefono in orizzontale, finestra del computer molto bassa): in basso al
    centro la scheda copriva titolo e barra. Va a destra, come su computer; il titolo si misura anche sulla
    larghezza, per non finirle sotto, e la barra di avanzamento si ferma prima. Le stesse soglie sono in
    js/flight.js (st.side), che aggancia la linea guida al fianco della scheda. */
 @media (max-height: 500px) and (min-width: 560px), (max-height: 560px) and (min-width: 700px) {
-  .exp-head .title { font-size: clamp(2rem, min(11vh, 6.2vw), 5rem); }
+  .exp-head .title { font-size: clamp(2rem, min(calc(var(--vh) * 11), 6.2vw), 5rem); }
   .exp-head .lead { display: block; }
-  .xcard { left: auto; right: var(--gutter); bottom: 4vh; width: min(46vw, 400px); padding: 12px 16px; gap: 3px; }
+  .xcard { left: auto; right: var(--gutter); bottom: calc(var(--vh) * 4); width: min(46vw, 400px); padding: 12px 16px; gap: 3px; }
   .xcard h3 { font-size: calc(var(--fs-h3) * .8); }
   .xcard small, .xcard-link { margin-top: 2px; }
   .exp-foot { right: calc(var(--gutter) + min(46vw, 400px) + 20px); }
@@ -1149,6 +1159,15 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
 /* --- correzioni finali prima della pubblicazione --- */
 /* al tocco l'oggetto della scheda non si trascina: il suggerimento "trascina per ruotare" lì non vale */
 @media (hover: none) and (pointer: coarse) { .pdialog-obj small { display: none; } }
+/* Telefoni, finestra più alta dei riquadri fermi (barre del browser nascoste): sotto il riquadro resta una striscia di
+   sezione. Lì l'ombra della carta di «Competenze» e il busto dell'apertura finivano tagliati di netto a metà schermo.
+   Dove il browser lo consente (classe «vclip», messa da js/viewport.js dopo una prova) i due riquadri tagliano solo
+   ai lati e lasciano uscire verso il basso; «Competenze» taglia al bordo della sezione, così l'ombra dell'ultima
+   carta non cade sulla sezione dopo. Su computer il riquadro è alto quanto la finestra e non cambia nulla */
+@media (hover: none) and (pointer: coarse) {
+  html.vclip .hero-pin, html.vclip .skills-pin { overflow-x: clip; overflow-y: visible; }
+  html.vclip .section.skills { overflow: clip; }
+}
 /* in fondo al footer le tre voci restano su una riga sola, in alto: se la scheda è più alta del contenuto il link
    "Torna su" si allungava e lasciava vedere la propria copia arancione */
 .footer-bottom { align-items: flex-start; align-content: flex-start; }
@@ -1171,12 +1190,12 @@ a, button, [data-press] { -webkit-tap-highlight-color: transparent; touch-action
   .fan-card { width: min(var(--fan-w), (100cqh - 88px) * .75); }
 }
 /* dove la foto è la protagonista il palco cresce, invece di rimpicciolirla */
-@media (max-width: 599px) and (min-height: 561px) { .fan { height: max(60vh, 440px); } }
-@media (min-width: 600px) and (max-width: 860px) and (min-height: 561px) { .fan { height: 68vh; } }
+@media (max-width: 599px) and (min-height: 561px) { .fan { height: max(calc(var(--vh) * 60), 440px); } }
+@media (min-width: 600px) and (max-width: 860px) and (min-height: 561px) { .fan { height: calc(var(--vh) * 68); } }
 /* finestre basse (telefono in orizzontale, finestre schiacciate): il palco prende quasi tutta l'altezza,
    altrimenti il vincolo qui sopra ridurrebbe la foto a un francobollo */
-@media (min-height: 501px) and (max-height: 560px) { .fan { height: max(60vh, 400px); } }
-@media (max-height: 500px) { .fan { height: 92vh; } }
+@media (min-height: 501px) and (max-height: 560px) { .fan { height: max(calc(var(--vh) * 60), 400px); } }
+@media (max-height: 500px) { .fan { height: calc(var(--vh) * 92); } }
 /* schermi bassi: voci del menu un po' più strette, così ci stanno anche i link in fondo */
 @media (max-height: 780px) { .menu-list a { min-height: 40px; } }
 

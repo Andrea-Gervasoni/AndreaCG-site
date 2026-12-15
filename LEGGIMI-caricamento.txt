@@ -1,10 +1,19 @@
-AGGIORNAMENTO SITO — scorrimento più fluido, scena dell'aeroplano ripensata per il telefono
-===========================================================================================
+AGGIORNAMENTO SITO — telefono: animazioni agganciate al punto giusto, niente scatti con i piccoli movimenti
+============================================================================================================
 
-Cosa cambia: il sito ridisegna molto meno mentre scorri (stesso aspetto, meno
-lavoro per il telefono e per il computer) e la sezione Esperienze ha una regia
-propria sul telefono in verticale. Su computer l'aspetto è lo stesso, con sei
-tacche in più sulla barra di avanzamento del volo.
+Cosa cambia: nei browser dentro le app (Instagram, LinkedIn, WhatsApp…) e in
+Chrome per iPhone la finestra cambia altezza quando le barre si nascondono, e
+il sito si allungava sotto il dito: le sezioni animate risultavano "già
+avanti" all'arrivo e ogni piccolo su e giù faceva reimpaginare tutto. Ora sui
+telefoni e sui tablet le altezze sono fisse: la pagina non cambia più misura,
+le animazioni partono quando la sezione arriva e le tele 3D non vengono più
+ricreate a ogni cambio di direzione. Su computer non cambia nulla.
+
+In più (correzione dell'ombra): a barre nascoste la finestra è più alta dei
+riquadri fermi e sotto resta una striscia. Lì l'ombra della carta di
+"Competenze" e il busto della prima schermata risultavano tagliati di netto.
+Ora l'ombra esce intera e sfuma dentro la sezione; nella prima schermata
+figura, tessera e pulsante "Scorri" scivolano fino al fondo della finestra.
 
 Questo archivio contiene SOLO i file cambiati o nuovi rispetto a quello che
 c'è ora su GitHub, con gli stessi percorsi del repository.
@@ -17,39 +26,37 @@ COME CARICARLO
   B) dal computer: copia il contenuto dello zip sopra la tua copia locale del
      repository (sostituendo i file), poi
         git add -A
-        git commit -m "Scorrimento più fluido e scena dell'aeroplano ripensata per il telefono"
+        git commit -m "Telefono: altezze di schermo stabili, ombre e figure non tagliate a barre nascoste"
         git push
 
 FILE DA CARICARE (sostituiscono quelli esistenti o sono nuovi):
   - README.md
+  - css/sections.css
   - css/style.css
-  - js/avatar.js
   - js/carousel.js
   - js/diag.js
-  - js/education.js
   - js/field.js
-  - js/flight.js
-  - js/glass.js
   - js/globe.js
   - js/main.js
-  - js/medium.js
-  - js/objects.js
   - js/racing.js
   - js/scroll.js
   - js/skills.js
-  - js/titles.js
+  - js/viewport.js
   - tests/site.test.mjs
 
 FILE DA CANCELLARE su GitHub (non serve più):
+  - LEGGIMI-caricamento.txt
   - assets/maske-logo-light.webp
 
 NON caricare questo file di testo.
 
 Dopo la pubblicazione:
   - ricarica con Ctrl/Cmd+Shift+R (sul telefono: chiudi e riapri la scheda);
-  - per misurare la fluidità sul tuo dispositivo apri il sito aggiungendo
-    ?diag in fondo all'indirizzo e premi "Misura": la pagina scorre da sola
-    più volte, spegnendo uno strato alla volta (nome, vetri, sfondo, scene
-    3D), e alla fine scrive una tabella che puoi copiare e mandarmi. Con
-    ?nome=semplice il nome in alto usa la versione leggera;
-  - controllo locale: node --test tests/site.test.mjs  (20 test su 20).
+  - se sul telefono qualcosa non torna ancora, apri il sito aggiungendo ?diag
+    in fondo all'indirizzo: in basso compare un pannello. La seconda riga
+    dice quanto è alta la finestra, quanto valgono le unità del browser e lo
+    "sfasamento" (deve restare 0 px anche dopo aver scorso su e giù). Fammi
+    uno screenshot di quel pannello, oppure premi "Misura" e poi "Copia" e
+    mandami il testo: con quei numeri vedo esattamente cosa fa il tuo
+    telefono;
+  - controllo locale: node --test tests/site.test.mjs  (21 test su 21).

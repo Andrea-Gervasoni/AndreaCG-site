@@ -9,6 +9,7 @@
      (o al tocco) e raccontano a cosa serve ogni pagina.
    ------------------------------------------------------------------ */
 import * as THREE from '../vendor/three.module.min.js';
+import { viewH } from './viewport.js';
 
 const BLUE = 0x0d48ff, WHITE = 0xf3f3f1, CARBON = 0x141416;
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -203,7 +204,7 @@ export function createRacing({ section, canvas, reduced = false }) {
     }
     if (!renderer) return;
     if (sizeDirty) resize();
-    const r = stage.getBoundingClientRect(), vh = innerHeight || 1;
+    const r = stage.getBoundingClientRect(), vh = viewH() || 1;
     if (r.bottom < -40 || r.top > vh + 40) return;
     /* 0 quando la scena spunta dal basso, 1 quando esce dall'alto */
     const p = clamp01((vh - r.top) / (vh + r.height));

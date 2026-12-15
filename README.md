@@ -18,6 +18,7 @@ css/sections.css    sezioni TKS · Velocity e Maske Racing, ritocchi trasversali
 js/main.js          punto d'ingresso: lingua, Lenis, ciclo di rendering unico, avvio
 js/data.js          tutti i testi IT/EN, link, foto (unica fonte di verità dei contenuti)
 js/i18n.js          cambio lingua (memorizzato), ?lang=it|en forza la lingua
+js/viewport.js      altezza di schermo stabile su telefoni e tablet (fissa in pixel le unità --vh/--svh/--pvh del CSS)
 js/field.js         sfondo: linee di livello + regione colorata che segue il cursore (WebGL)
 js/avatar.js        Andrea 3D procedurale (Three.js): testa scolpita, capelli a nastri, saluto
 js/brand.js         firma che si scrive (il nome in alto è il logo del marchio, in index.html)
@@ -75,6 +76,41 @@ Per misurare su un dispositivo vero: aprire il sito con `?diag` in fondo all'ind
 al secondo e quattro interruttori (nome in alto, vetro, sfondo, scene 3D); «Misura» scorre tutta la pagina in sei configurazioni
 e «Copia» mette la tabella negli appunti. `?nome=semplice` mostra il nome in alto senza la finestra che inverte lo sfondo: serve a
 capire quanto pesa da sola su quel dispositivo.
+
+## Altezze di schermo (telefoni e tablet)
+
+Sui telefoni la finestra cambia altezza di continuo: le barre del browser si nascondono scorrendo in giù e tornano appena si risale.
+Safari tiene ferme `vh` e `svh`; il browser dentro le app (Instagram, LinkedIn, Facebook…) e altri browser per iPhone no: lì quelle unità
+seguono la finestra. Le sezioni alte «N schermi» si allungavano sotto il dito (oltre mille pixel in tutto), le animazioni legate allo
+scroll restavano agganciate alle posizioni di prima e risultavano «già avanti» all'arrivo, e a ogni cambio di direzione il browser
+reimpaginava tutto e riallocava le tele 3D (gli scatti con i piccoli movimenti su e giù).
+
+- **Nel CSS non si scrive mai `vh` o `svh` direttamente**: si usa `calc(var(--vh) * N)` e `calc(var(--svh) * N)`; i riquadri fermi
+  (`.hero-pin`, `.exp-pin`, `.edu-pin`, `.skills-pin`, `.writing-pin`) sono alti `calc(var(--pvh) * 100)`. Le variabili sono definite
+  in `:root` (`css/style.css`) e su computer valgono `1vh` e `1svh`: nessuna differenza. Il test lo controlla.
+- Sui dispositivi touch `js/viewport.js` le fissa in pixel all'avvio e le rimisura solo quando la finestra cambia davvero: larghezza
+  diversa (rotazione, finestre affiancate) o altezza cambiata di oltre un quarto. Le barre del browser non contano.
+- Se la misura è caduta a barre nascoste (pagina aperta o telefono girato in quel momento) e poi le barre tornano, i riquadri fermi
+  sarebbero più alti della finestra: `--pvh` scende una volta fino al `100svh` di quel momento e non risale. Le lunghezze delle
+  sezioni (`--vh`, `--svh`) non si toccano, quindi la pagina non cambia altezza e lo scroll resta agganciato.
+- Chi nel codice ha bisogno dell'altezza dello schermo non legge `innerHeight`: chiede `viewH()` (la finestra più alta, a barre
+  nascoste: sfondo a tutto schermo, soglie del tema, auto di Maske Racing, carte in volo) o `pinH()` (l'altezza dei riquadri fermi,
+  `100 --pvh`: il quadro dell'apertura, che a quadro aperto allunga il chiaro fino in fondo alla finestra). Al posto di `addEventListener('resize', …)` si usa `onResize(…)`, che su touch chiama solo per
+  i cambi veri. Su computer tutte e tre sono identiche a prima (altezza viva, evento normale).
+- Quando le barre sono nascoste la finestra è più alta dei riquadri fermi e sotto resta una striscia di sezione. Ombre e figure che
+  toccano il fondo del riquadro lì sarebbero tagliate a metà schermo, quindi su touch `.hero-pin` e `.skills-pin` tagliano solo ai
+  lati (`overflow-x: clip`) e lasciano uscire verso il basso; `.section.skills` taglia al proprio bordo. Nell'apertura figura, tessera e
+  pulsante scendono fino al fondo della finestra (`sink` in `updateHero`, `js/scroll.js`). Tutto questo vale solo con la classe `vclip`
+  su `<html>`, che `js/viewport.js` mette dopo aver provato su un modellino che il browser sa farlo senza rompere i riquadri fermi.
+  **Un riquadro fermo nuovo con ombre o figure che arrivano al bordo inferiore va aggiunto a quella regola** (in fondo a `css/style.css`).
+- Due reti di sicurezza in `js/main.js`, solo su touch: se cambia la larghezza, o se la pagina cambia altezza dopo l'ultima misura,
+  ScrollTrigger rimisura appena lo scroll è fermo.
+- Limiti noti: su un tablet con finestre libere, ridimensionare la sola altezza di meno di un quarto non viene distinto dalle barre
+  del browser (le misure si aggiornano al primo cambio di larghezza, alla rotazione o ricaricando); le regole `@media (max-height: …)`
+  leggono l'altezza viva, e su un telefono piccolo che attraversa 560 o 620 px una sezione può cambiare di qualche decina di pixel:
+  la rete di sicurezza rimisura subito dopo.
+- Controllo sul dispositivo: con `?diag` la seconda riga del pannello mostra finestra, `100vh`, `100svh`, altezze fissate, altezza dei riquadri («taglio intero» se il browser non supera la prova di `vclip`) e
+  «sfasamento», cioè la distanza fra l'inizio di una sezione animata e il punto in cui lo scroll la crede: deve restare 0 px.
 
 ## Esperienze su telefono
 

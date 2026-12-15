@@ -5,6 +5,7 @@
    cinese. Proiezione ortografica, solo l'emisfero visibile.
    ------------------------------------------------------------------ */
 import { isLand } from './globe-land.js';
+import { onResize } from './viewport.js';
 
 const RAD = Math.PI / 180;
 export const PLACES = {
@@ -200,7 +201,7 @@ export function createGlobe(canvas, { reduced = false, lang = 'it' } = {}) {
   function kick() { if (!st.raf && st.visible) { last = performance.now(); force = true; st.raf = requestAnimationFrame(frame); } else if (reduced && st.visible) { resize(); draw(); } }
 
   new IntersectionObserver(([e]) => { st.visible = e.isIntersecting; if (st.visible) { resize(); kick(); } }, { rootMargin: '80px' }).observe(canvas);
-  addEventListener('resize', () => { resize(); if (reduced) draw(); });
+  onResize(() => { resize(); if (reduced) draw(); });
 
   /* col cursore il globo si sporge un poco verso di te */
   if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduced) {

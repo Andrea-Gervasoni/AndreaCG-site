@@ -4,6 +4,8 @@
    via (a sinistra, poi a destra), la successiva sale e il suo disegno si
    traccia a linea, come la firma. Col cursore la carta davanti si inclina.
    ------------------------------------------------------------------ */
+import { viewH } from './viewport.js';
+
 const NS = 'http://www.w3.org/2000/svg';
 
 /* viewBox 240×240 — ln: tratto d'inchiostro, acc: tratto arancio, thin: guida sottile, dot: punto pieno */
@@ -76,7 +78,7 @@ export function createSkills({ ScrollTrigger, reduced }) {
 
   function layout() {
     const t = dwell(st.p * (N - 1));
-    const vw = innerWidth, vh = innerHeight;
+    const vw = innerWidth, vh = viewH();   /* altezza stabile: le carte in volo non sobbalzano quando le barre del browser si muovono */
     cards.forEach((card, i) => {
       const d = i - t;
       let tf, op = 1, shade = 0;

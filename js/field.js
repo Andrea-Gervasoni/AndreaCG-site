@@ -7,6 +7,8 @@
    continuano attraverso il bordo.
    ------------------------------------------------------------------ */
 
+import { viewH, onResize } from './viewport.js';
+
 const TRAIL = 5;   /* scia più corta: il vecchio effetto a cometa sembrava datato */
 const VERT = `attribute vec2 a; void main(){ gl_Position = vec4(a, 0.0, 1.0); }`;
 
@@ -142,12 +144,13 @@ export function createField(canvas) {
   let lastDraw = -1e9, drawnRect = '', force = true, covered = false;
 
   const vw = () => document.documentElement.clientWidth || innerWidth;
-  const vh = () => document.documentElement.clientHeight || innerHeight;
+  /* su telefoni e tablet è l'altezza più grande della finestra (barre del browser nascoste) e non cambia quando le
+     barre entrano ed escono: la tela copre sempre tutto lo schermo e non va riallocata a ogni cambio di direzione */
+  const vh = () => viewH();
   function resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 1.25), cw = vw(), ch = vh();
     const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
-    /* stesse misure: niente da rifare. Riassegnare larghezza e altezza svuota la tela e la fa riallocare, e sui
-       telefoni l'evento arriva di continuo mentre si scorre (la barra del browser che entra ed esce) */
+    /* stesse misure: niente da rifare. Riassegnare larghezza e altezza svuota la tela e la fa riallocare */
     if (w === state.w && h === state.h && cw === state.cw && ch === state.ch) return;
     state.dpr = dpr; state.cw = cw; state.ch = ch; state.w = w; state.h = h; force = true;
     canvas.width = state.w; canvas.height = state.h;
@@ -156,7 +159,7 @@ export function createField(canvas) {
     gl.uniform2f(U.u_res, state.w, state.h);
   }
   resize();
-  addEventListener('resize', resize, { passive: true });
+  onResize(resize);
 
   const onMove = (e) => {
     const p = e.touches ? e.touches[0] : e;

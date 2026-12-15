@@ -6,13 +6,13 @@
    - Tema chiaro/scuro del sito, topbar, timeline orizzontale, parallasse.
    ------------------------------------------------------------------ */
 import { splitWords } from './titles.js';
+import { isTouch, bleed, viewH, pinH, liveH, onResize } from './viewport.js';
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
 const range = (p, a, b) => clamp01((p - a) / (b - a));
 const smooth = (t) => t * t * (3 - 2 * t);
 const easeInOut = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 const VW = () => document.documentElement.clientWidth || innerWidth;
-const VH = () => document.documentElement.clientHeight || innerHeight;
 
 export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, flight, education }) {
   const body = document.body;
@@ -59,18 +59,29 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
     if (actBox) { actBox.width = actBox.right - actBox.left; actBox.height = actBox.bottom - actBox.top; }
   };
   measureTopbar();
-  window.addEventListener('resize', measureTopbar);
+  onResize(measureTopbar);
 
+  /* telefono, finestra più alta del riquadro fermo (barre del browser nascoste): di quanto figura, tessera e pulsante
+     scendono per appoggiarsi al fondo della finestra. Insegue il valore vero in poco meno di mezzo secondo, così
+     l'arrivo o l'uscita delle barre è uno scivolamento e non un salto */
+  const drop = { v: 0, to: 0 };
   function updateHero(p) {
     state.heroP = p;
-    const vw = VW(), vh = VH();
+    /* l'altezza è quella del riquadro fermo (100svh), non della finestra: sui telefoni la finestra cambia quando le
+       barre del browser entrano ed escono, il riquadro no, e il quadro che si stringe vive dentro il riquadro */
+    const vw = VW(), vh = pinH();
     const close = easeInOut(range(p, 0.04, 0.52));
     const exit = smooth(range(p, 0.70, 0.86));   /* card e firma salgono; poi restano solo le parole a scorrere nel nero */
     const [cw, ch] = cardSize(vw, vh);
     const x = ((vw - cw) / 2) * close, y = ((vh - ch) / 2) * close;
     const r = 28 * close;
     const rise = -exit * vh * 1.05;
-    panel.style.clipPath = `inset(${y}px ${x}px round ${r}px)`;
+    const extra = Math.max(0, liveH() - vh);
+    if (bleed && extra !== drop.to) { drop.to = extra; gsap.to(drop, { v: extra, duration: 0.45, ease: 'power2.out', overwrite: true, onUpdate: () => updateHero(state.heroP) }); }
+    /* a quadro aperto tutto il quadro scende di «sink» e il suo ritaglio si allunga in alto di altrettanto: il bordo
+       superiore resta dov'era, quello inferiore arriva al fondo della finestra. Stringendosi torna alle sue misure */
+    const sink = drop.v * (1 - close);
+    panel.style.clipPath = sink > 0 ? `inset(${y - sink}px ${x}px ${y}px ${x}px round ${r}px)` : `inset(${y}px ${x}px round ${r}px)`;
     /* I pulsanti devono avere i colori chiari dove sotto c'è il fondo scuro e quelli scuri dove c'è il quadro
        chiaro. Il quadro (card, qui sotto) si stringe e poi sale ed esce: sui telefoni, dove è largo quasi quanto
        lo schermo, il suo bordo li attraversa due volte. Il nome a sinistra non ha bisogno di nulla: è una
@@ -79,8 +90,11 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
     /* i pulsanti: un colore solo, che cambia quando il quadro ne copre meno di metà */
     const cover = (b) => (b ? Math.max(0, Math.min(card.right, b.right) - Math.max(card.left, b.left)) * Math.max(0, Math.min(card.bottom, b.bottom) - Math.max(card.top, b.top)) / (b.width * b.height) : 0);
     state.heroDark = p < 1 && cover(actBox ?? barBox) < 0.5;
-    panel.style.transform = `translate3d(0, ${rise}px, 0)`;
-    field?.setRect(x, y + rise, vw - 2 * x, vh - 2 * y, r, exit >= 1 ? 0 : 1);
+    panel.style.transform = `translate3d(0, ${rise + sink}px, 0)`;
+    /* a quadro aperto il chiaro arriva fino in fondo alla finestra anche quando questa, adesso, è più alta del riquadro
+       (barre del browser nascoste): senza, sotto l'apertura restava una fascia scura. Stringendosi, il quadro torna
+       alle sue misure; a finestra alta quanto il riquadro l'aggiunta vale zero */
+    field?.setRect(x, y + rise, vw - 2 * x, vh - 2 * y + extra * (1 - close), r, exit >= 1 ? 0 : 1);
     /* l'avatar si stringe restando centrato nella card */
     const s = 1 - 0.40 * close;
     stage.style.transform = `translate3d(0, ${close * vh * 0.045}px, 0) scale(${s})`;
@@ -113,13 +127,13 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
      dell'intera pagina a metà fotogramma. */
   let heroEnd = 0, swY = 0, themeMeasured = -1e9;
   function measureTheme() {
-    const y = lenis.scroll ?? scrollY, vh = VH();
+    const y = lenis.scroll ?? scrollY, vh = viewH();
     heroEnd = hero.offsetTop + hero.offsetHeight - vh;
     swY = switchEl ? switchEl.getBoundingClientRect().top + y - vh * 0.72 : heroEnd;
     themeMeasured = performance.now();
   }
   const staleTheme = () => { themeMeasured = -1e9; };
-  addEventListener('resize', staleTheme, { passive: true });
+  onResize(staleTheme);
   ScrollTrigger.addEventListener('refresh', staleTheme);
   document.fonts?.ready?.then(staleTheme);
   document.fonts?.addEventListener?.('loadingdone', staleTheme);   /* un carattere arrivato più tardi cambia le altezze */
@@ -135,6 +149,10 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
      non salta la firma, l'animazione la insegue e recupera in una frazione di secondo */
   ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom bottom', scrub: 0.45, onUpdate: (self) => updateHero(self.progress), onRefresh: (self) => updateHero(self.progress) });
   updateHero(0);
+  /* su touch le misure dell'apertura cambiano anche senza scroll (le barre del browser entrano ed escono, un riquadro
+     si accorcia): il quadro si ridisegna subito, al punto in cui è. Sono poche scritture di stile, nessuna misura.
+     Su computer lo fa già ScrollTrigger */
+  if (isTouch) { const again = () => updateHero(state.heroP); onResize(again); addEventListener('resize', again, { passive: true }); }
   lenis.on('scroll', resolveTheme);
   ScrollTrigger.addEventListener('refresh', resolveTheme);
 
@@ -230,7 +248,7 @@ export function initScroll({ field, gsap, ScrollTrigger, lenis, signature, fligh
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
   /* la larghezza delle strisce cambia solo con finestra, font e lingua: si misura allora, non a ogni fotogramma */
   const staleMarquee = () => { for (const tr of tracks) tr.half = 0; };
-  addEventListener('resize', staleMarquee, { passive: true });
+  onResize(staleMarquee);
   document.fonts?.ready?.then(staleMarquee);
   document.fonts?.addEventListener?.('loadingdone', staleMarquee);
   function marqueeFrame(dt, velocity) {

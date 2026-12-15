@@ -6,6 +6,7 @@
    così un lancio continua senza scatti e si assesta con un filo di rimbalzo.
    ------------------------------------------------------------------ */
 import { PHOTOS } from './data.js';
+import { onResize } from './viewport.js';
 
 export function createFan(root, { lang = 'it', gsap } = {}) {
   const stage = root.querySelector('[data-fan-stage]');
@@ -114,7 +115,7 @@ export function createFan(root, { lang = 'it', gsap } = {}) {
     const throwTo = st.pos + Math.max(-3, Math.min(3, st.vel * 0.22));
     st.target = Math.round(throwTo);
   };
-  addEventListener('resize', () => { st.drawnPos = NaN; });   /* nuova larghezza: il ventaglio si ridispone subito */
+  onResize(() => { st.drawnPos = NaN; });   /* nuova larghezza: il ventaglio si ridispone subito */
   stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
   /* solo se è il palco a perdere la presa: al primo movimento la presa passa dalla foto al palco, e quell'evento
      (che risale fin qui) chiudeva il trascinamento appena cominciato: al tocco il carosello non scorreva */

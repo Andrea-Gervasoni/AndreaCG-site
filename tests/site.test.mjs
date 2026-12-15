@@ -1,7 +1,7 @@
 /* Controlli di integrità del sito statico: node --test tests/ */
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 
@@ -192,8 +192,8 @@ test('San Diego: il palco sfuma in basso e la foto si misura sull’altezza del 
   assert.ok(fit[1] / 2 - 12 >= 24, 'sopra la foto non resta spazio');
   assert.match(css, /\.fan-card \{\s*--fan-w: clamp\(/, 'manca la larghezza di base della foto');
   /* finestre basse: il palco deve prendersi l’altezza, altrimenti la foto si riduce a un francobollo */
-  assert.match(css, /@media \(min-height: 501px\) and \(max-height: 560px\)\s*\{\s*\.fan\s*\{\s*height: max\(60vh, 400px\)/, 'manca il palco per le finestre basse');
-  assert.match(css, /@media \(max-height: 500px\)\s*\{\s*\.fan\s*\{\s*height: 92vh/, 'manca il palco per i telefoni in orizzontale');
+  assert.match(css, /@media \(min-height: 501px\) and \(max-height: 560px\)\s*\{\s*\.fan\s*\{\s*height: max\(calc\(var\(--vh\) \* 60\), 400px\)/, 'manca il palco per le finestre basse');
+  assert.match(css, /@media \(max-height: 500px\)\s*\{\s*\.fan\s*\{\s*height: calc\(var\(--vh\) \* 92\)/, 'manca il palco per i telefoni in orizzontale');
 });
 
 test('nessun riferimento ai file della vecchia versione', () => {
@@ -307,3 +307,53 @@ test('esperienze su telefono: regia propria in verticale, senza toccare il compu
   assert.ok(css.includes('.section.experience { padding-block: 0; }'));
 });
 
+test('telefono: le altezze di schermo restano ferme quando le barre del browser entrano ed escono', () => {
+  const rd = (f) => readFileSync(new URL(f, root), 'utf8');
+  const css = rd('css/style.css'), sections = rd('css/sections.css'), vp = rd('js/viewport.js'), main = rd('js/main.js');
+  /* il foglio non misura mai direttamente in vh/svh (nei browser dentro le app seguono la finestra): solo le due
+     variabili, definite una volta in :root, che js/viewport.js fissa in pixel sui dispositivi touch */
+  const code = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '');
+  const raw = (code(css) + code(sections)).match(/[\d.]+(?:s|l|d)?vh\b/g) || [];
+  assert.deepEqual(raw.sort(), ['1svh', '1svh', '1vh', '1vh'], 'misure in vh/svh fuori dalle variabili: ' + raw.join(' '));
+  assert.ok(css.includes('  --vh: 1vh; --svh: 1vh; --pvh: var(--svh);\n') && css.includes('@supports (height: 1svh) { :root { --svh: 1svh; } }'));
+  /* i riquadri fermi hanno la loro unità, che può solo scendere; le lunghezze delle sezioni no */
+  assert.equal((css.match(/position: sticky; top: 0; height: calc\(var\(--pvh\) \* 100\);/g) || []).length, 6);
+  assert.ok(css.includes('.hero-pin { position: sticky; top: 0; height: calc(var(--pvh) * 100);') && sections.includes('  .experience { height: calc(var(--vh) * 316); }'));
+  /* solo touch: su computer le unità restano quelle del browser e le altezze si leggono dal vivo */
+  assert.ok(vp.includes("export const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;"));
+  assert.ok(vp.includes('if (isTouch) {\n  measure();') && vp.includes("root.style.setProperty('--vh', `${st.large / 100}px`);") && vp.includes("root.style.setProperty('--svh', `${st.small / 100}px`);"));
+  assert.ok(vp.includes('export const viewH = () => (isTouch ? st.tall : live());') && vp.includes('export const pinH = () => (isTouch ? st.pin : live());'));
+  assert.ok(vp.includes("if (now > 0 && now < st.pin - 1 && innerWidth === st.w) { st.pin = now; root.style.setProperty('--pvh', `${st.pin / 100}px`); emit(); }"));
+  assert.ok(vp.includes("if (isTouch) listeners.add(cb); else addEventListener('resize', cb, { passive: true });"));
+  /* si rimisura solo per i cambi veri: larghezza diversa o salto d'altezza oltre un quarto; le barre no */
+  assert.ok(vp.includes('if (innerWidth !== st.w || Math.abs(innerHeight - st.base) > st.base * 0.25) {'));
+  /* chi dipendeva dall'altezza viva della finestra ora usa quella stabile, e non ascolta più ogni resize */
+  const field = rd('js/field.js'), scr = rd('js/scroll.js');
+  assert.ok(field.includes('const vh = () => viewH();') && field.includes('onResize(resize);'));
+  /* a quadro aperto il chiaro dell'apertura arriva in fondo alla finestra anche se è più alta del riquadro */
+  assert.ok(scr.includes('const extra = Math.max(0, liveH() - vh);') && scr.includes('vh - 2 * y + extra * (1 - close), r, exit >= 1 ? 0 : 1);'));
+  /* finestra più alta dei riquadri fermi: ombre e figure non restano tagliate a metà schermo. Il permesso lo dà una prova
+     fatta nel browser (classe vclip); senza, apertura e fogli di stile restano esattamente com'erano */
+  assert.ok(vp.includes("export const bleed = isTouch && clipWorks();") && vp.includes("if (bleed) root.classList.add('vclip');"));
+  assert.ok(vp.includes("box.innerHTML = '<div style=\"height:400px;overflow:clip\"><div style=\"position:sticky;top:0;height:10px;overflow-x:clip;overflow-y:visible\"></div></div>';"));
+  assert.ok(vp.includes("getComputedStyle(pin).overflowY === 'visible'"));
+  assert.ok(css.includes('@media (hover: none) and (pointer: coarse) {\n  html.vclip .hero-pin, html.vclip .skills-pin { overflow-x: clip; overflow-y: visible; }\n  html.vclip .section.skills { overflow: clip; }\n}'));
+  assert.equal(css.replace(/\/\*[\s\S]*?\*\//g, '').split('vclip').length - 1, 3, 'vclip compare solo nella regola per i dispositivi touch');
+  assert.ok(scr.includes("if (bleed && extra !== drop.to) {") && scr.includes('const sink = drop.v * (1 - close);'));
+  assert.ok(scr.includes('panel.style.clipPath = sink > 0 ? `inset(${y - sink}px ${x}px ${y}px ${x}px round ${r}px)` : `inset(${y}px ${x}px round ${r}px)`;') && scr.includes('panel.style.transform = `translate3d(0, ${rise + sink}px, 0)`;'));
+  assert.ok(scr.includes("if (isTouch) { const again = () => updateHero(state.heroP); onResize(again); addEventListener('resize', again, { passive: true }); }"));
+  assert.ok(scr.includes('const vw = VW(), vh = pinH();') && scr.includes('vh = viewH();') && scr.includes('onResize(measureTopbar);'));
+  assert.ok(rd('js/skills.js').includes('vh = viewH();') && rd('js/racing.js').includes('vh = viewH() || 1;'));
+  for (const f of ['js/field.js', 'js/carousel.js', 'js/globe.js']) assert.ok(!rd(f).includes("addEventListener('resize'"), f + ' ascolta ancora ogni resize');
+  assert.equal(scr.split("addEventListener('resize'").length - 1, 1, 'scroll.js: un solo ascolto diretto di resize, quello che ridisegna l’apertura su touch');
+  /* nessuna misura in altezze di schermo fuori dal foglio di stile, e i moduli convertiti non leggono più l'altezza viva da soli */
+  const noComments = (src) => src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1');
+  for (const f of readdirSync(new URL('js/', root)).filter((n) => n.endsWith('.js') && n !== 'viewport.js' && n !== 'diag.js'))
+    assert.ok(!/\d(?:s|l|d)?vh\b/.test(noComments(rd('js/' + f))), 'js/' + f + ' misura in vh');
+  assert.ok(!/\d(?:s|l|d)?vh\b/.test(html.replace(/<!--[\s\S]*?-->/g, '')), 'index.html misura in vh');
+  for (const f of ['js/scroll.js', 'js/field.js', 'js/skills.js']) assert.ok(!/innerHeight|clientHeight/.test(rd(f)), f + ' legge l’altezza viva: usare viewH(), pinH() o liveH()');
+  /* rete di sicurezza: se la pagina cambia altezza dopo l'ultima misura, ScrollTrigger rimisura */
+  assert.ok(main.includes("ScrollTrigger.addEventListener('refresh', () => { measuredH = document.documentElement.scrollHeight; });"));
+  assert.ok(main.includes('if (measuredH && document.documentElement.scrollHeight !== measuredH) ScrollTrigger.refresh();'));
+  assert.ok(main.includes('if (isTouch) {\n  ScrollTrigger.config({ ignoreMobileResize: true });'));
+});

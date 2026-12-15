@@ -4,8 +4,13 @@
    Mostra i fotogrammi al secondo e permette di spegnere uno strato alla
    volta (nome a finestra, vetri, sfondo a linee, scene 3D); «Misura»
    scorre la pagina da cima a fondo una volta per ogni combinazione e
-   scrive una tabella da copiare.
+   scrive una tabella da copiare. La seconda riga del pannello descrive
+   la finestra: sui telefoni dice se le altezze restano ferme quando le
+   barre del browser entrano ed escono e se le sezioni stanno ancora dove
+   lo scroll le ha misurate («sfasamento», che deve restare 0).
    ------------------------------------------------------------------ */
+import { viewportInfo } from './viewport.js';
+
 export function initDiag({ lenis, off }) {
   const root = document.documentElement;
   const css = document.createElement('style');
@@ -46,7 +51,19 @@ export function initDiag({ lenis, off }) {
   const boxes = [...el.querySelectorAll('input')];
   boxes.forEach((b) => b.addEventListener('change', () => { on[b.name] = b.checked; apply(); }));
   const fpsEl = el.querySelector('[data-fps]'), worstEl = el.querySelector('[data-worst]'), out = el.querySelector('[data-out]');
-  el.querySelector('[data-info]').textContent = `${innerWidth}×${innerHeight} · densità ${devicePixelRatio}`;
+  /* finestra: misure vive, unità del CSS, altezze fissate da viewport.js e distanza massima fra l'inizio di una
+     sezione legata allo scroll e il punto in cui ScrollTrigger crede che sia */
+  const unit = (u) => { const d = document.createElement('div'); d.style.cssText = `position:fixed;top:0;left:0;width:0;height:100${u};visibility:hidden`; document.body.append(d); const h = d.getBoundingClientRect().height; d.remove(); return Math.round(h); };
+  const drift = () => { let m = 0; for (const t of window.ScrollTrigger?.getAll?.() || []) { if (t.trigger && t.vars?.start === 'top top') m = Math.max(m, Math.abs(t.start - (t.trigger.getBoundingClientRect().top + scrollY))); } return Math.round(m); };
+  let hMin = innerHeight, hMax = innerHeight;
+  const info = () => {
+    hMin = Math.min(hMin, innerHeight); hMax = Math.max(hMax, innerHeight);
+    const v = viewportInfo();
+    return `${innerWidth}×${innerHeight} (da ${hMin} a ${hMax}) · densità ${devicePixelRatio}\n100vh ${unit('vh')} · 100svh ${unit('svh')} · fissate ${v.touch ? `${Math.round(v.large)}/${Math.round(v.small)}, riquadri ${Math.round(v.pin)}${v.bleed ? '' : ' (taglio intero)'}` : 'no (computer)'} · cambi finestra ${v.resizes} · sfasamento ${drift()} px`;
+  };
+  const infoEl = el.querySelector('[data-info]'); infoEl.style.whiteSpace = 'pre-wrap';
+  infoEl.textContent = info();
+  setInterval(() => { infoEl.textContent = info(); }, 700);
 
   /* contatore continuo: media sull'ultimo secondo */
   let frames = [], prev = performance.now(), sample = null;
@@ -90,7 +107,7 @@ export function initDiag({ lenis, off }) {
   runBtn.addEventListener('click', async () => {
     runBtn.disabled = true; copyBtn.hidden = true;
     const keep = { ...on }, rows = [];
-    const head = `${navigator.userAgent}\n${innerWidth}×${innerHeight} · densità ${devicePixelRatio}\n`;
+    const head = `${navigator.userAgent}\n${info()}\n`;
     for (const [label, change] of CASES) {
       Object.assign(on, { name: true, glass: true, field: true, scenes: true }, change); apply();
       out.textContent = `${head}${rows.join('\n')}\n… ${label}`;

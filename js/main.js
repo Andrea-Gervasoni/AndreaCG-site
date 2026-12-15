@@ -2,6 +2,7 @@
    Punto d'ingresso. Ordine: lingua → sfondo → avatar → scroll → resto.
    Un solo ciclo di rendering muove tutto il WebGL della pagina.
    ------------------------------------------------------------------ */
+import { isTouch } from './viewport.js';
 import { createField } from './field.js';
 import { createAvatar } from './avatar.js';
 import { createProjectObjects } from './objects.js';
@@ -28,8 +29,10 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 history.scrollRestoration = 'manual';
 /* Solo telefoni e tablet: quando la barra del browser compare o sparisce la finestra cambia
    altezza, e ScrollTrigger ricalcolava ogni sezione pinnata a metà scroll (i "salti").
-   Si ignora quel ridimensionamento; su PC non cambia nulla. */
-if (matchMedia('(hover: none) and (pointer: coarse)').matches) {
+   Si ignora quel ridimensionamento; su PC non cambia nulla. Perché ignorarlo sia giusto, le altezze
+   della pagina non devono dipendere dalla finestra: ci pensa js/viewport.js, che su touch fissa in pixel
+   le unità d'altezza usate dal foglio di stile. */
+if (isTouch) {
   ScrollTrigger.config({ ignoreMobileResize: true });
   /* Rete di sicurezza per la rotazione: con quel filtro ScrollTrigger può non rimisurare quando il telefono viene girato e
      poi rimesso com'era, e tutte le sezioni legate allo scroll restavano con le misure dell'altro verso. Se, a finestra
@@ -37,6 +40,16 @@ if (matchMedia('(hover: none) and (pointer: coarse)').matches) {
   let measuredW = innerWidth, turnT = 0;
   ScrollTrigger.addEventListener('refresh', () => { measuredW = innerWidth; });
   addEventListener('resize', () => { clearTimeout(turnT); turnT = setTimeout(() => { if (innerWidth !== measuredW) ScrollTrigger.refresh(); }, 450); });
+  /* Seconda rete di sicurezza: se, dopo l'ultima misura, la pagina cambia altezza per qualunque motivo (un carattere
+     arrivato tardi, un browser che reimpagina per conto suo), le sezioni non stanno più dove ScrollTrigger le aveva
+     misurate e le animazioni partirebbero prima o dopo il dovuto. Appena la pagina è ferma si rimisura; se si sta
+     scorrendo ScrollTrigger aspetta da sé la fine del gesto. A pagina immutata non succede nulla. */
+  let measuredH = 0, healT = 0;
+  ScrollTrigger.addEventListener('refresh', () => { measuredH = document.documentElement.scrollHeight; });
+  if ('ResizeObserver' in window) new ResizeObserver(() => {
+    clearTimeout(healT);
+    healT = setTimeout(() => { if (measuredH && document.documentElement.scrollHeight !== measuredH) ScrollTrigger.refresh(); }, 300);
+  }).observe(document.body);
 }
 
 /* --- lingua (?lang=en forza la lingua, utile per i test) --- */
